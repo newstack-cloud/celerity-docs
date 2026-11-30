@@ -1,0 +1,13 @@
+{
+  "title": "Design Notes",
+  "pages": [
+    "index",
+    "---Target Environments---",
+    "amazon-eks",
+    "google-cloud",
+    "azure",
+    "---Resource Types---",
+    "celerity-workflow",
+    "celerity-channel"
+  ]
+}

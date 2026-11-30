@@ -1,0 +1,29 @@
+---
+title: Design Notes
+description: Early designs for target environments and resource types that are part of the Celerity vision or future ideas
+---
+
+Celerity's [vision](/docs/framework/versions#the-vision---where-celerity-could-go) goes further than what is available today. These pages keep the design work for what has not been built public: how envisioned target environments are likely to work, and designs for resource types that are part of the vision or are future ideas beyond it.
+
+Design notes describe how something is likely to work, not how it does work. Nothing in them is committed, and they will change when the work is picked up. For what is available today, see the [applications](/docs/framework/applications) section and [Celerity versions](/docs/framework/versions).
+
+## Target Environments
+
+Early research went into how each resource type is likely to work on target environments that are not available yet. These notes are grouped by cloud provider.
+
+| Page | Target environments | Deploy targets |
+|---|---|---|
+| [Amazon EKS](/docs/framework/design-notes/amazon-eks) | Amazon EKS | `aws` |
+| [Google Cloud](/docs/framework/design-notes/google-cloud) | Cloud Run, GKE and Cloud Functions | `gcloud`, `gcloud-serverless` |
+| [Azure](/docs/framework/design-notes/azure) | Container Apps, AKS and Azure Functions | `azure`, `azure-serverless` |
+
+Each page has a section per resource type, followed by the deploy configuration options for that target.
+
+## Resource Types
+
+These resource types are not available on any target environment. Each page is written in the same form as a resource type spec, so it can become one when the resource type is built, and covers every target environment the design includes.
+
+| Page | Status | Summary |
+|---|---|---|
+| [`celerity/workflow`](/docs/framework/design-notes/celerity-workflow) | 🧭 Vision | Orchestrates handlers as a series of steps, run by the Celerity workflow runtime on every target environment |
+| [`celerity/channel`](/docs/framework/design-notes/celerity-channel) | 🔮 Future vision | An opt-in real-time channel layer on top of WebSocket APIs, with pub/sub messaging, presence and per-channel auth |

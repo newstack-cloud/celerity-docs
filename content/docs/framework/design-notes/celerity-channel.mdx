@@ -6,14 +6,18 @@ description: The Celerity Channel resource type is used to define a real-time ch
 **`celerity/channel`**
 
 **Spec Version:** `v2026-02-27-draft`
-**Ecosystem Compatibility:** v1+ (Future)
+**Ecosystem Compatibility:** Future ideas
 
 **blueprint transform:** `celerity-2026-02-27-draft`
 
 <Callout title="Ecosystem Compatibility" type="info">
-- **v1+ (Future)**: This resource type is planned for after the v1 release. It is not yet available in any ecosystem version.
+- **Future ideas**: This resource type is an idea beyond the vision. It is not committed and is not available in any ecosystem version.
 
 Read more about Celerity versions [here](/docs/framework/versions).
+</Callout>
+
+<Callout title="Design note" type="info">
+Channels are a [future idea](/docs/framework/versions#future-ideas), beyond the vision, and are not available. This page sets out an early design, which is not committed and may change if channels are built.
 </Callout>
 
 The `celerity/channel` resource type is used to define a named channel (or channel pattern) for real-time pub/sub messaging on top of a [`celerity/api`](/docs/framework/applications/resources/celerity-api) with the WebSocket protocol.
@@ -56,8 +60,8 @@ The rest of this section lists fields that are available to configure the `celer
 <Callout title="Feature Availability" type="info">
 - ✅ **Available in v0** - Features currently supported
 - 🔄 **Planned for v0** - Features coming in future v0 evolution
-- 🚀 **Planned for v1** - Features coming in v1 release
-- 🔮 **Planned for v1+** - Features planned for after v1 release
+- 🧭 **Vision** - Part of the vision for Celerity, not yet committed
+- 🔮 **Future vision** - An idea beyond the current vision, not yet committed
 </Callout>
 
 ### channelName
@@ -67,7 +71,7 @@ The naming convention is `namespace:identifier` (e.g. `public:announcements`, `a
 
 Mutually exclusive with `channelPattern` — a channel resource must specify one or the other.
 
-🔮 **Planned for v1+**
+🔮 **Future vision**
 
 **type**
 
@@ -102,7 +106,7 @@ Clients can subscribe to any channel name that matches the pattern.
 
 Mutually exclusive with `channelName` — a channel resource must specify one or the other.
 
-🔮 **Planned for v1+**
+🔮 **Future vision**
 
 **type**
 
@@ -136,7 +140,7 @@ Authentication and authorisation configuration for the channel. The `guard` fiel
 
 If no auth guard is specified and no subscribe handler is linked, subscriptions are accepted for any authenticated connection on the API.
 
-🔮 **Planned for v1+**
+🔮 **Future vision**
 
 **type**
 
@@ -174,7 +178,7 @@ auth:
 
 Whether to track and broadcast join/leave events for this channel. When enabled, subscribers receive `channel:presence` events when members join or leave, and the subscription confirmation includes the current member list.
 
-🔮 **Planned for v1+**
+🔮 **Future vision**
 
 **type**
 
@@ -188,7 +192,7 @@ boolean
 
 Optional per-channel rate limiting configuration. Caps the number of messages that can be broadcast to the channel within a time window. This protects the server and subscribers from hot channels — a runaway producer or a bug in a tight loop can amplify to every subscriber, exhausting server resources.
 
-🔮 **Planned for v1+**
+🔮 **Future vision**
 
 **type**
 
@@ -208,7 +212,7 @@ Configuration for channel authentication.
 
 The name of the auth guard to apply when a client subscribes to the channel. This can reference one of the guards defined in the parent `celerity/api` resource's `auth.guards` configuration, or a custom auth guard handler.
 
-🔮 **Planned for v1+**
+🔮 **Future vision**
 
 **type**
 
@@ -222,7 +226,7 @@ Configuration for per-channel rate limiting.
 
 The maximum number of messages allowed in the rate limiting window.
 
-🔮 **Planned for v1+**
+🔮 **Future vision**
 
 **type**
 
@@ -232,7 +236,7 @@ integer
 
 The size of the rate limiting window in milliseconds.
 
-🔮 **Planned for v1+**
+🔮 **Future vision**
 
 **type**
 
@@ -246,7 +250,7 @@ integer
 
 The strategy to apply when the rate limit is exceeded.
 
-🔮 **Planned for v1+**
+🔮 **Future vision**
 
 **type**
 
@@ -269,7 +273,7 @@ string
 
 When an API with the WebSocket protocol links to a channel, the channel layer is activated for that API. The API's `linkSelector` selects channel resources by label, the same way it selects handlers. Without any linked channel resources, the channel protocol routes are not registered.
 
-🔮 **Planned for v1+**
+🔮 **Future vision**
 
 [Read more about Celerity APIs](/docs/framework/applications/resources/celerity-api)
 
@@ -281,7 +285,7 @@ A channel can link to handlers that process messages received on the channel and
 
 Channel handlers are optional — without them, the channel works with just the auth guard for subscription control.
 
-🔮 **Planned for v1+**
+🔮 **Future vision**
 
 [Read more about Celerity handlers](/docs/framework/applications/resources/celerity-handler)
 
@@ -600,13 +604,13 @@ The link direction is always parent → child: API selects channels, channels se
 
 ### Local Development
 
-🔮 **Planned for v1+**
+🔮 **Future vision**
 
 Channel state is managed in-memory by the Celerity runtime's `ChannelRegistry`. This provides the same API as production environments without requiring external infrastructure.
 
 ### AWS
 
-🔮 **Planned for v1+**
+🔮 **Future vision**
 
 | Deploy Target | Channel State | Broadcast Mechanism |
 |---|---|---|
@@ -618,7 +622,7 @@ For the serverless deploy target, channel membership is stored in Redis sets alo
 
 ### Google Cloud
 
-🔮 **Planned for v1+**
+🔮 **Future vision**
 
 | Deploy Target | Channel State | Broadcast Mechanism |
 |---|---|---|
@@ -627,7 +631,7 @@ For the serverless deploy target, channel membership is stored in Redis sets alo
 
 ### Azure
 
-🔮 **Planned for v1+**
+🔮 **Future vision**
 
 | Deploy Target | Channel State | Broadcast Mechanism |
 |---|---|---|
@@ -638,7 +642,7 @@ For the serverless deploy target, channel membership is stored in Redis sets alo
 
 The Celerity SDKs provide a channel abstraction for server-side handler code to publish messages to channels.
 
-🔮 **Planned for v1+**
+🔮 **Future vision**
 
 ### Core Operations
 
@@ -663,7 +667,7 @@ Retrieve the current set of member identifiers for a channel (only available whe
 
 The `@celerity-sdk/channels` package provides a client-side abstraction for interacting with channels. It wraps the [`@celerity-sdk/ws-client`](/docs/framework/runtime/websocket-runtime-protocol) WebSocket transport client.
 
-🔮 **Planned for v1+**
+🔮 **Future vision**
 
 ```typescript
 import { CelerityWsClient } from "@celerity-sdk/ws-client";

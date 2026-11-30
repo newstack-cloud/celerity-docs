@@ -2,10 +2,8 @@
   "pages": [
     "framework",
     "cli",
-    "workflow-runtime",
     "node-runtime",
     "python-runtime",
-    "go-sdk",
-    "csharp-runtime"
+    "go-sdk"
   ]
 }

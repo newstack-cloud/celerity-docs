@@ -4,7 +4,6 @@
     "celerity-api",
     "celerity-bucket",
     "celerity-cache",
-    "celerity-channel",
     "celerity-config",
     "celerity-consumer",
     "celerity-datastore",
@@ -14,7 +13,6 @@
     "celerity-schedule",
     "celerity-sql-database",
     "celerity-topic",
-    "celerity-vpc",
-    "celerity-workflow"
+    "celerity-vpc"
   ]
 }

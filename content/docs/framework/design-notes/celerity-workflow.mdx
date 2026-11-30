@@ -6,21 +6,23 @@ description: Celerity resource type for workflows
 **`celerity/workflow`**
 
 **Spec Version:** `v2026-02-27-draft`  
-**Ecosystem Compatibility:** v1 (Preview)
+**Ecosystem Compatibility:** Vision
 
 **blueprint transform:** `celerity-2026-02-27-draft`
 
 <Callout title="Ecosystem Compatibility" type="info">
-- **v1 (Preview)**: Multi-cloud, with every workflow run by the Celerity workflow runtime as a containerised service on every target environment, across all cloud providers and all language runtimes.
+- **Vision**: Multi-cloud, with every workflow run by the Celerity workflow runtime as a containerised service on every target environment, across all cloud providers and all language runtimes.
 
 Read more about Celerity versions [here](/docs/framework/versions).
 </Callout>
 
-🚀 **Planned for v1** - Workflow support is planned for v1, running on the Celerity workflow runtime as a containerised service across all cloud providers and all language runtimes.
+<Callout title="Design note" type="info">
+Workflows are part of the [vision](/docs/framework/versions#the-vision---where-celerity-could-go) and are not available yet. This page sets out the current design, which is not committed and may change before workflows are built.
+</Callout>
 
 The `celerity/workflow` resource type is used to define a workflow that orchestrates the execution of multiple handlers in a blueprint as a series of steps.
 
-Every workflow is run by a single implementation, the [Celerity workflow runtime](/docs/workflow-runtime), in every environment. Workflows are not mapped to cloud provider workflow services such as AWS Step Functions, Google Cloud Workflows or Azure Logic Apps. The workflow runtime is a long-running containerised service that exposes the workflow API. Workflows are deployed with the containerised `aws`, `gcloud` and `azure` deploy targets. As with other application resource types, [compute configuration](/docs/framework/applications/compute-configuration) determines whether the runtime runs on a container orchestrator such as Amazon ECS on EC2, Amazon EKS, GKE or AKS, or on serverless container infrastructure such as AWS Fargate, Google Cloud Run or Azure Container Apps. On Google Cloud Run and Azure Container Apps, the runtime can also scale to zero, see [Hosting Profiles](#hosting-profiles) for more information.
+Every workflow is run by a single implementation, the Celerity workflow runtime, in every environment. Workflows are not mapped to cloud provider workflow services such as AWS Step Functions, Google Cloud Workflows or Azure Logic Apps. The workflow runtime is a long-running containerised service that exposes the workflow API. Workflows are deployed with the containerised `aws`, `gcloud` and `azure` deploy targets. As with other application resource types, [compute configuration](/docs/framework/applications/compute-configuration) (and, for envisioned targets, the [target design notes](/docs/framework/design-notes#target-environments)) determines whether the runtime runs on a container orchestrator such as Amazon ECS on EC2, Amazon EKS, GKE or AKS, or on serverless container infrastructure such as AWS Fargate, Google Cloud Run or Azure Container Apps. On Google Cloud Run and Azure Container Apps, the runtime can also scale to zero, see [Hosting Profiles](#hosting-profiles) for more information.
 
 Because there is one implementation, a workflow behaves the same way on every target environment. Every state type, template function and condition function is available everywhere, and the error structure and JSON path behaviour documented on this page apply to every target.
 
@@ -1968,7 +1970,7 @@ There are limitations around how JSON paths behave in this context;
 JSON path injection only supports injecting values into fields of the root JSON object.
 The `$.<field>` and `$['<field>']` syntax is supported for injecting values into fields of the root object.
 
-##  Payload Template
+## Payload Template
 
 The payload template is a mapping structure that can be used to construct a payload to be passed into the handler configured to be executed for the current state.
 
@@ -2760,7 +2762,7 @@ A PostgreSQL database has an idle cost, even when no workflows are running, and 
 
 ### Local Development
 
-🚀 **Planned for v1**
+🧭 **Vision**
 
 In the local development environment, a workflow is deployed as a containerised version of the Celerity workflow runtime in a local container orchestrator.
 The workflow API will be exposed to the host machine on a configurable port, allowing manually testing your workflow application and enabling other applications to interact with the workflow API.
@@ -2769,11 +2771,11 @@ Links from VPCs to APIs are ignored for this environment as the workflow is depl
 
 ### AWS
 
-🚀 **Planned for v1** - This target environment will be available in a future v0 evolution.
+🧭 **Vision** - This target environment could arrive in a v0 evolution if there is demand for it.
 
 In the AWS environment, workflows are deployed as a containerised version of the Celerity workflow runtime under the [always-on](#always-on) hosting profile.
 
-Workflows can be deployed to [ECS](https://aws.amazon.com/ecs/) or [EKS](https://aws.amazon.com/eks/) backed by [Fargate](https://aws.amazon.com/fargate/) or [EC2](https://aws.amazon.com/ec2/) using [compute configuration](/docs/framework/applications/compute-configuration#aws-configuration-options) that is shared between compute resource types in the app deploy configuration file. To run the workflow runtime on serverless container infrastructure, set [`aws.compute.launchType`](/docs/framework/applications/compute-configuration#awscomputelaunchtype) to `fargate`. Handlers for `executeStep` states are loaded into the workflow runtime's container.
+Workflows can be deployed to [ECS](https://aws.amazon.com/ecs/) or [EKS](https://aws.amazon.com/eks/) backed by [Fargate](https://aws.amazon.com/fargate/) or [EC2](https://aws.amazon.com/ec2/) using [compute configuration](/docs/framework/applications/compute-configuration#aws-configuration-options) that is shared between compute resource types in the app deploy configuration file. EKS options are in the [Amazon EKS design notes](/docs/framework/design-notes/amazon-eks#compute-configuration). To run the workflow runtime on serverless container infrastructure, set [`aws.compute.launchType`](/docs/framework/applications/compute-configuration#awscomputelaunchtype) to `fargate`. Handlers for `executeStep` states are loaded into the workflow runtime's container.
 
 The workflow runtime stores execution state in PostgreSQL. By default, an [Amazon RDS for PostgreSQL](https://aws.amazon.com/rds/postgresql/) database fronted by [RDS Proxy](https://aws.amazon.com/rds/proxy/) is created when the workflow is deployed, provisioned in the same way as a [`celerity/sqlDatabase`](/docs/framework/applications/resources/celerity-sql-database#aws). You can use a linked `celerity/sqlDatabase` or an existing database instead; see [Execution Store](#execution-store) for more information.
 
@@ -2851,11 +2853,11 @@ A sidecar [ADOT collector](https://aws-otel.github.io/docs/getting-started/colle
 
 ### Google Cloud
 
-🚀 **Planned for v1** - This target environment will be available in a future v0 evolution.
+🧭 **Vision** - This target environment could arrive in a v0 evolution if there is demand for it.
 
 In the Google Cloud environment, workflows are deployed as a containerised version of the Celerity workflow runtime.
 
-Workflows can be deployed to [Cloud Run](https://cloud.google.com/run), as well as [Google Kubernetes Engine (GKE)](https://cloud.google.com/kubernetes-engine) in [Autopilot](https://cloud.google.com/kubernetes-engine/docs/concepts/autopilot-overview) or [Standard](https://cloud.google.com/kubernetes-engine/docs/how-to/creating-a-regional-cluster) mode using [deploy configuration](/docs/framework/applications/compute-configuration#google-cloud-configuration-options) for the Google Cloud target environment. Cloud Run, a serverless container platform, is used by default, set by the [`gcloud.compute.containerService`](/docs/framework/applications/compute-configuration#gcloudcomputecontainerservice) option. Handlers for `executeStep` states are loaded into the workflow runtime's container.
+Workflows can be deployed to [Cloud Run](https://cloud.google.com/run), as well as [Google Kubernetes Engine (GKE)](https://cloud.google.com/kubernetes-engine) in [Autopilot](https://cloud.google.com/kubernetes-engine/docs/concepts/autopilot-overview) or [Standard](https://cloud.google.com/kubernetes-engine/docs/how-to/creating-a-regional-cluster) mode using [deploy configuration](/docs/framework/design-notes/google-cloud#compute-configuration) for the Google Cloud target environment. Cloud Run, a serverless container platform, is used by default, set by the [`gcloud.compute.containerService`](/docs/framework/design-notes/google-cloud#gcloudcomputecontainerservice) option. Handlers for `executeStep` states are loaded into the workflow runtime's container.
 
 The workflow runtime stores execution state in PostgreSQL. By default, a [Cloud SQL for PostgreSQL](https://cloud.google.com/sql/docs/postgres) database is created when the workflow is deployed. You can use a linked `celerity/sqlDatabase` or an existing database instead; see [Execution Store](#execution-store) for more information.
 
@@ -2911,11 +2913,11 @@ The [OpenTelemetry Operator](https://cloud.google.com/blog/topics/developers-pra
 
 ### Azure
 
-🚀 **Planned for v1** - This target environment will be available in a future v0 evolution.
+🧭 **Vision** - This target environment could arrive in a v0 evolution if there is demand for it.
 
 In the Azure environment, workflows are deployed as a containerised version of the Celerity workflow runtime.
 
-Workflows can be deployed to [Azure Container Apps](https://azure.microsoft.com/en-us/products/container-apps/) or [Azure Kubernetes Service (AKS)](https://azure.microsoft.com/en-us/products/kubernetes-service) using [deploy configuration](/docs/framework/applications/compute-configuration#azure-configuration-options) for the Azure target environment. Azure Container Apps, a serverless container platform, is used by default, set by the [`azure.compute.containerService`](/docs/framework/applications/compute-configuration#azurecomputecontainerservice) option. Handlers for `executeStep` states are loaded into the workflow runtime's container.
+Workflows can be deployed to [Azure Container Apps](https://azure.microsoft.com/en-us/products/container-apps/) or [Azure Kubernetes Service (AKS)](https://azure.microsoft.com/en-us/products/kubernetes-service) using [deploy configuration](/docs/framework/design-notes/azure#compute-configuration) for the Azure target environment. Azure Container Apps, a serverless container platform, is used by default, set by the [`azure.compute.containerService`](/docs/framework/design-notes/azure#azurecomputecontainerservice) option. Handlers for `executeStep` states are loaded into the workflow runtime's container.
 
 The workflow runtime stores execution state in PostgreSQL. By default, an [Azure Database for PostgreSQL](https://azure.microsoft.com/en-us/products/postgresql) flexible server is created when the workflow is deployed. You can use a linked `celerity/sqlDatabase` or an existing database instead; see [Execution Store](#execution-store) for more information.
 
@@ -2979,8 +2981,8 @@ To run a workflow on serverless infrastructure, deploy it with the containerised
 | Cloud provider | Deploy target | Serverless container service |
 |---|---|---|
 | AWS | `aws` | [ECS](#ecs) with `aws.compute.launchType` set to `fargate` |
-| Google Cloud | `gcloud` | [Cloud Run](#cloud-run), the default `gcloud.compute.containerService` |
-| Azure | `azure` | [Container Apps](#container-apps), the default `azure.compute.containerService` |
+| Google Cloud | `gcloud` | [Cloud Run](#cloud-run), the default [`gcloud.compute.containerService`](/docs/framework/design-notes/google-cloud#gcloudcomputecontainerservice) |
+| Azure | `azure` | [Container Apps](#container-apps), the default [`azure.compute.containerService`](/docs/framework/design-notes/azure#azurecomputecontainerservice) |
 
 ## App Deploy Configuration
 
@@ -2990,7 +2992,7 @@ This section lists the configuration options that can be set in the `deployTarge
 
 ### Compute Configuration
 
-Compute configuration that can be used for the `celerity/api`, `celerity/consumer`, `celerity/schedule` and the `celerity/workflow` resource types is documented [here](/docs/framework/applications/compute-configuration).
+Compute configuration that can be used for the `celerity/api`, `celerity/consumer`, `celerity/schedule` and the `celerity/workflow` resource types is documented [here](/docs/framework/applications/compute-configuration). Options for envisioned target environments are in the [target design notes](/docs/framework/design-notes#target-environments).
 
 ### AWS Configuration Options
 
@@ -3167,7 +3169,7 @@ There is no default value for this option. When it is not set and the workflow i
 Celerity workflows are run by the Celerity workflow runtime on every target environment, not by a cloud provider's workflow service, so features specific to those services are not available.
 
 - Workflows always require a container service and a PostgreSQL database, and can not be deployed to the `aws-serverless`, `gcloud-serverless` and `azure-serverless` target environments. See [Execution Store](#execution-store) for ways to reduce the cost of the database.
-- Execution history is not visible in a cloud provider's workflow console, such as the AWS Step Functions console. Executions are accessed through the workflow API of the [Celerity workflow runtime](/docs/workflow-runtime).
+- Execution history is not visible in a cloud provider's workflow console, such as the AWS Step Functions console. Executions are accessed through the workflow API of the Celerity workflow runtime.
 - Parallel execution of steps is supported; however, parallel execution is limited by the compute resources available to the workflow runtime. In the Celerity workflow runtime, parallel execution is achieved by running multiple handlers concurrently using the [tokio runtime](https://tokio.rs/), tokio is configured to make use of multiple threads but is primarily an asynchronous runtime that uses a concurrency model optimised for efficiently using a single core to carry out I/O bound tasks. Using parallel execution for CPU-bound tasks may not have the desired effect when using the Celerity workflow runtime.
 - Only handlers can be executed as steps in a workflow, not containers or third-party services, a workflow needs to be able to run end-to-end within the Celerity workflow runtime process.
 - Nested workflows are not supported. A workflow can only contain handlers as steps, to get around this, you can trigger another workflow from a handler used for one of the steps and wait for the result.
