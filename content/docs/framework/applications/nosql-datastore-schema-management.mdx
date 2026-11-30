@@ -12,7 +12,7 @@ For SQL database schema management, see the [SQL Database Schema Management](/do
 <Callout title="Feature Availability" type="info">
 - ✅ **Available in v0** - Features currently supported
 - 🔄 **Planned for v0** - Features coming in future v0 evolution
-- 🚀 **Planned for v1** - Features coming in v1 release
+- 🧭 **Vision** - Part of the vision for Celerity, not yet committed
 </Callout>
 
 ## How It Works
@@ -545,7 +545,7 @@ Because this is a sampled read-only scan, it doesn't need runtime plumbing. It o
 ### Scheduled Drift Monitoring
 
 <Callout title="Future Capability" type="info">
-Hosted, scheduled drift scans with conformance trends over time, full-table scan support and notifications routed to contract owners are projected as part of the paid Schema Service for a future release after v1 (post-February 2028). The v0 `celerity schema drift` command is the free, on-demand building block it is built on. Run it from a scheduled CI job for continuous checking today.
+Hosted, scheduled drift scans with conformance trends over time, full-table scan support and notifications routed to contract owners are projected as part of the paid Schema Service for a future release after v1. The v0 `celerity schema drift` command is the free, on-demand building block it is built on. Run it from a scheduled CI job for continuous checking today.
 
 Watching the change stream instead of sampling the table is part of the same projected service. See [Continuous Conformance Checking](#continuous-conformance-checking) below.
 </Callout>
@@ -553,7 +553,7 @@ Watching the change stream instead of sampling the table is part of the same pro
 ### Continuous Conformance Checking
 
 <Callout title="Future Capability" type="info">
-Checking every change as it is written, rather than sampling what is stored, is projected as part of the same paid Schema Service for a future release after v1 (post-February 2028). These are future projections, not committed features.
+Checking every change as it is written, rather than sampling what is stored, is projected as part of the same paid Schema Service for a future release after v1. These are future projections, not committed features.
 
 The free mechanism remains `celerity schema drift` on a schedule, as above.
 </Callout>
@@ -626,7 +626,7 @@ celerity deploy
 <Callout title="Contract validation in v0" type="info">
 In v0, contract validation is not built into the deploy pipeline. Use `celerity schema validate` in your CI pipeline to catch contract violations before deployment. See [Schema Contracts](#schema-contracts) for details.
 
-Deploy-time contract enforcement (blocking deploys and dispatching webhook notifications automatically) is projected as a paid tier feature for a future release after v1 (post-February 2028).
+Deploy-time contract enforcement (blocking deploys and dispatching webhook notifications automatically) is projected as a paid tier feature for a future release after v1.
 </Callout>
 
 ## Local Development
@@ -661,7 +661,7 @@ The `celerity schema` command group works for both SQL databases and NoSQL datas
 
 | Command | Description |
 |---|---|
-| [`celerity schema diff`](/docs/cli/reference#diff-1) | Show schema changes, contract impact and pending data scripts |
+| [`celerity schema diff`](/docs/cli/reference#diff) | Show schema changes, contract impact and pending data scripts |
 | [`celerity schema apply`](/docs/cli/reference#apply) | Update schema state (no database operations for NoSQL) |
 | [`celerity schema drift`](/docs/cli/reference#drift) | Sampled scan of a live datastore for data-shape drift |
 | [`celerity schema scripts run`](/docs/cli/reference#scripts-run) | Run pending data scripts and record their completion |
@@ -708,7 +708,7 @@ Generate types from the schema YAML: TypeScript interfaces, Python Pydantic mode
 
 Each language gets the design that language would have chosen, not a shoehorning of another's: optionality is `?` in TypeScript, `Optional[...]` in Python and a pointer in Go; defaults are a Pydantic field default, an exported constant and a constructor respectively. What is identical across all three is the item shape on the wire, so an item written by one language's generated types reads correctly through another's.
 
-C# follows its language runtime in v1. Languages beyond it are considered on a case by case basis.
+C# would follow its language runtime, which is part of the vision. Languages beyond it are considered on a case by case basis.
 
 For SDK usage examples with generated types, see the [Node.js SDK - Datastore](/docs/node-runtime/datastore), [Python SDK - Datastore](/docs/python-runtime/datastore) and [Go SDK - Datastore](/docs/go-sdk/datastore) documentation. For the operations the generated types are used with, see [Datastore SDK Operations](/docs/framework/applications/datastore-sdk-operations).
 
@@ -980,7 +980,7 @@ This is a real gap rather than a Go quirk: `nullable` fields that are also requi
 
 ### C#
 
-🚀 **Planned for v1** - C# type generation (record types) arrives with the C# runtime in v1.
+🧭 **Vision** - C# type generation (record types) would arrive with the C# runtime.
 
 ### Defaults
 
@@ -1113,7 +1113,7 @@ Contract impact is also shown in `celerity schema diff` output, giving visibilit
 <Callout title="Future Capability" type="info">
 In v0, contract validation runs via `celerity schema validate` as a CI gate; it does not run automatically during `celerity deploy`.
 
-Deploy-time contract enforcement (automatically blocking deploys when contracts are affected) and webhook notifications (dispatching to Slack, email or custom endpoints when contracts fire) are projected as paid tier features for a future release after v1 (post-February 2028). These are future projections, not committed features.
+Deploy-time contract enforcement (automatically blocking deploys when contracts are affected) and webhook notifications (dispatching to Slack, email or custom endpoints when contracts fire) are projected as paid tier features for a future release after v1. These are future projections, not committed features.
 
 The paid Schema Service would add a `notify` field to contracts for webhook configuration, integrate contract checks directly into the deploy pipeline, and dispatch notifications automatically.
 </Callout>
@@ -1121,7 +1121,7 @@ The paid Schema Service would add a `notify` field to contracts for webhook conf
 ### Programmatic Schema API
 
 <Callout title="Future Capability" type="info">
-A programmatic REST API for querying deployed schemas, change history and contract status is projected as a paid tier feature for a future release after v1 (post-February 2028).
+A programmatic REST API for querying deployed schemas, change history and contract status is projected as a paid tier feature for a future release after v1.
 
 Planned endpoints include:
 - `GET /schemas/{instanceId}/{resourceName}` — current deployed schema
@@ -1134,7 +1134,7 @@ Pipeline tools would integrate with this API to auto-generate configs, sync data
 ### Data Catalog Integrations
 
 <Callout title="Future Capability" type="info">
-Auto-sync to data catalog services (AWS Glue Data Catalog, DataHub, Atlan, etc.) is projected as a paid tier feature for a future release after v1 (post-February 2028).
+Auto-sync to data catalog services (AWS Glue Data Catalog, DataHub, Atlan, etc.) is projected as a paid tier feature for a future release after v1.
 </Callout>
 
 ## For Data Teams

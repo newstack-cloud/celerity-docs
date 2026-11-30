@@ -4,7 +4,7 @@ description: Introduction to authentication for Celerity tools
 ---
 
 Celerity provides a collection of helpers and specifications for authentication.
-Applications with public HTTP APIs that make up Celerity such as the [Workflow Runtime](/docs/workflow-runtime) support common authentication mechanisms including API keys and JWTs issued by [OAuth2](https://oauth.net/2/) or OIDC[^1] providers.
+Applications with public HTTP APIs that make up Celerity, such as the workflow runtime envisioned for [workflows](/docs/framework/design-notes/celerity-workflow), support common authentication mechanisms including API keys and JWTs issued by [OAuth2](https://oauth.net/2/) or OIDC[^1] providers.
 A custom Celerity-specific authentication mechanism is also supported that avoids the transportation of private API keys over the wire by using them in combination with a public key, timestamp and chosen request headers to create a signature, this mechanism is the called the Celerity Signature.
 
 <Callout title="Authenticating your Celerity Applications" type="warning">

@@ -10,8 +10,8 @@ This is the contract for reading and writing a [`celerity/cache`](/docs/framewor
 <Callout title="Feature Availability" type="info">
 - ✅ **Available in v0** - Features currently supported
 - 🔄 **Planned for v0** - Features coming in a future v0 evolution
-- 🚀 **Planned for v1** - Features coming in v1
-- 🔮 **Planned for v1+** - Features planned for after the v1 release
+- 🧭 **Vision** - Part of the vision for Celerity, not yet committed
+- 🔮 **Future vision** - An idea beyond the current vision, not yet committed
 </Callout>
 
 For the resource type itself (cluster mode, engine version, authentication and deploy configuration), see [`celerity/cache`](/docs/framework/applications/resources/celerity-cache).
@@ -25,8 +25,8 @@ A cache has no such problem. **Every managed cache speaks the Redis protocol**: 
 | Deploy target | Cache | Status |
 |---|---|---|
 | `aws` / `aws-serverless` | Amazon ElastiCache | ✅ Available in v0 |
-| `gcloud` / `gcloud-serverless` | Google Memorystore | 🚀 Planned for v1 |
-| `azure` / `azure-serverless` | Azure Cache for Redis | 🚀 Planned for v1 |
+| `gcloud` / `gcloud-serverless` | Google Memorystore | 🧭 Vision |
+| `azure` / `azure-serverless` | Azure Cache for Redis | 🧭 Vision |
 | local development | Valkey | ✅ Available in v0 |
 
 What differs between them is not the operations but **how a password is obtained**: a recorded secret on one platform, a signed identity token on another. That is the only platform-specific part of a cache in any SDK, which is why there is a cache driver per language rather than a cache driver per platform.

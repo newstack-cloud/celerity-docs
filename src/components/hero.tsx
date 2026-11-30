@@ -38,7 +38,7 @@ export default function Hero() {
                         </h1>
                         <p className="mt-8 text-pretty text-lg font-medium text-gray-500 sm:text-xl/8 dark:text-gray-400">
                             Celerity gives you clean, portable building blocks for backends;
-                            APIs, WebSockets, workflows, queues and more so you ship at serverless speed today and stay free to run anywhere tomorrow.
+                            APIs, WebSockets, queues, databases and more so you ship at serverless speed today and stay free to run anywhere tomorrow.
                         </p>
                         <div className="mt-10 flex items-center justify-center gap-x-6">
                             <Link

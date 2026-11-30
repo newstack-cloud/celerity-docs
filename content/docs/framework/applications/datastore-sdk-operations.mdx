@@ -10,8 +10,8 @@ This is the contract for reading and writing a [`celerity/datastore`](/docs/fram
 <Callout title="Feature Availability" type="info">
 - ✅ **Available in v0** - Features currently supported
 - 🔄 **Planned for v0** - Features coming in a future v0 evolution
-- 🚀 **Planned for v1** - Features coming in v1
-- 🔮 **Planned for v1+** - Features planned for after the v1 release
+- 🧭 **Vision** - Part of the vision for Celerity, not yet committed
+- 🔮 **Future vision** - An idea beyond the current vision, not yet committed
 </Callout>
 
 For the resource type itself (keys, indexes, TTL and deploy configuration), see [`celerity/datastore`](/docs/framework/applications/resources/celerity-datastore). For schemas, type generation and contracts, see [NoSQL Datastore Schema Management](/docs/framework/applications/nosql-datastore-schema-management).
@@ -30,16 +30,16 @@ A capability that cannot be expressed correctly on one of the stores is **not in
 | Deploy target | Store | Status |
 |---|---|---|
 | `aws` / `aws-serverless` | Amazon DynamoDB | ✅ Available in v0 |
-| `gcloud` / `gcloud-serverless` | Google Cloud Firestore | 🚀 Planned for v1 |
-| `azure` / `azure-serverless` | Azure Cosmos DB | 🚀 Planned for v1 |
+| `gcloud` / `gcloud-serverless` | Google Cloud Firestore | 🧭 Vision |
+| `azure` / `azure-serverless` | Azure Cosmos DB | 🧭 Vision |
 
 Every driver lives in the language-specific SDK. There is no datastore driver in the Celerity runtime and nothing in this contract crosses the [IPC protocol](/docs/framework/runtime/handler-ipc-protocol), so the same operations behave identically whether a handler runs in a container or in a provider's serverless environment.
 
 ### Two further stores the contract is designed against
 
-🔮 **Planned for v1+**
+🔮 **Future vision**
 
-[Self-hosted deployment](/docs/framework/versions#v1-future---post-v1-features) is planned for after v1. Its data store engines have been preliminarily decided, and this contract is written against them now rather than later:
+[Self-hosted deployment](/docs/framework/versions#future-ideas) is a future idea. Its data store engines have been preliminarily decided, and this contract is written against them now so that it already holds if self-hosted deployment is built:
 
 - **PostgreSQL**, JSONB-backed, as the default engine.
 - **ScyllaDB Alternator** as an opt-in for horizontal scale. Alternator speaks the DynamoDB API, so it is served by the DynamoDB driver pointed at another endpoint rather than by a driver of its own.
@@ -389,7 +389,7 @@ An over-size batch is a programming error, not a runtime condition, so it is rep
 Read-modify-write does not need a read inside the batch. Take the revision from an earlier read and pass it as [`ifUnchanged`](#unchanged-since-a-read) on the operation that needs it.
 
 <Callout title="ScyllaDB Alternator cannot do this at all" type="warn">
-🔮 **Planned for v1+**. This applies to the self-hosted Scylla engine, which arrives after v1.
+🔮 **Future vision**. This applies to the self-hosted Scylla engine, which is a future idea.
 
 Alternator supports single-item conditional writes and no multi-item transactions. Selecting `selfhosted.datastore.engine: scylla` therefore costs atomic multi-item writes: `atomicWrite` reports **not-supported**, naming the store and the capability.
 

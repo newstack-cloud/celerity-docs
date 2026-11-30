@@ -37,22 +37,6 @@ The API building block ([`celerity/api`](/docs/framework/applications/resources/
 
 [Read more about Celerity APIs](/docs/framework/applications/resources/celerity-api).
 
-### Channel
-
-The channel building block ([`celerity/channel`](/docs/framework/applications/resources/celerity-channel)) is an opt-in layer on top of WebSocket APIs that provides real-time pub/sub messaging, presence tracking, per-channel authentication and rate limiting. Channels are declared as resources in the blueprint and linked from a `celerity/api` with the WebSocket protocol. The runtime handles subscription management, message fan-out to all subscribers, and cross-node delivery in cluster deployments. A client SDK (`@celerity-sdk/channels`) wraps the WebSocket transport client to provide channel subscription, presence events, and automatic re-subscription on reconnect.
-
-🔮 **Planned for v1+**
-
-[Read more about Celerity Channels](/docs/framework/applications/resources/celerity-channel).
-
-### Workflow
-
-The workflow building block ([`celerity/workflow`](/docs/framework/applications/resources/celerity-workflow)) is used to define a workflow that orchestrates the execution of multiple handlers in a blueprint as a series of steps. Workflows are run by the Celerity workflow runtime as a containerised service, deployed with the containerised target environment for each cloud provider. Compute configuration determines whether it runs on a container orchestrator or on serverless container infrastructure such as AWS Fargate, Google Cloud Run or Azure Container Apps. On Cloud Run and Container Apps, it can also scale to zero. Workflows are not mapped to cloud provider workflow services such as AWS Step Functions, so a workflow behaves the same way wherever it is deployed.
-
-🚀 **Planned for v1**
-
-[Read more about Celerity Workflows](/docs/framework/applications/resources/celerity-workflow).
-
 ### Handler
 
 The handler building block ([`celerity/handler`](/docs/framework/applications/resources/celerity-handler)) is used to define a function that can be used to handle events from a variety of sources. This includes HTTP requests, WebSocket messages, and events from a variety of sources such as scheduled events, databases, queues and topics.
@@ -121,6 +105,26 @@ The VPC building block ([`celerity/vpc`](/docs/framework/applications/resources/
 
 [Read more about Celerity VPCs](/docs/framework/applications/resources/celerity-vpc).
 
+### Envisioned building blocks
+
+These building blocks are not available. Their designs are kept in the [design notes](/docs/framework/design-notes#resource-types).
+
+#### Workflow
+
+🧭 **Vision** - not available yet.
+
+The workflow building block ([`celerity/workflow`](/docs/framework/design-notes/celerity-workflow)) is used to define a workflow that orchestrates the execution of multiple handlers in a blueprint as a series of steps. Workflows are run by the Celerity workflow runtime as a containerised service, deployed with the containerised target environment for each cloud provider. Compute configuration determines whether it runs on a container orchestrator or on serverless container infrastructure such as AWS Fargate, Google Cloud Run or Azure Container Apps. On Cloud Run and Container Apps, it can also scale to zero. Workflows are not mapped to cloud provider workflow services such as AWS Step Functions, so a workflow behaves the same way wherever it is deployed.
+
+[Read more about Celerity Workflows](/docs/framework/design-notes/celerity-workflow).
+
+#### Channel
+
+🔮 **Future vision** - not available.
+
+The channel building block ([`celerity/channel`](/docs/framework/design-notes/celerity-channel)) is an opt-in layer on top of WebSocket APIs that provides real-time pub/sub messaging, presence tracking, per-channel authentication and rate limiting. Channels are declared as resources in the blueprint and linked from a `celerity/api` with the WebSocket protocol. The runtime handles subscription management, message fan-out to all subscribers, and cross-node delivery in cluster deployments. A client SDK (`@celerity-sdk/channels`) wraps the WebSocket transport client to provide channel subscription, presence events, and automatic re-subscription on reconnect.
+
+[Read more about Celerity Channels](/docs/framework/design-notes/celerity-channel).
+
 ## The Celerity toolkit
 
 Celerity consists of multiple tools for development, testing and deployment that all work together to provide a seamless experience.
@@ -137,7 +141,7 @@ The Celerity runtimes allow you to run your Celerity applications in containers 
 
 The core runtime acts as a host for your handlers that will deal with setting up the appropriate application type such as a HTTP API, WebSocket API, scheduled job, queue consumer, etc.
 
-The [Workflow runtime](/docs/workflow-runtime) runs your [`celerity/workflow`](/docs/framework/applications/resources/celerity-workflow) applications in a container, storing execution state in PostgreSQL.
+🧭 **Vision** - A workflow runtime would run [`celerity/workflow`](/docs/framework/design-notes/celerity-workflow) applications in a container, storing execution state in PostgreSQL.
 
 [Read more about Celerity Runtimes](/docs/framework/runtime).
 
@@ -156,7 +160,7 @@ Celerity provides SDKs for the following languages (see [Celerity versions](/doc
 - [Node.js (TypeScript)](/docs/node-runtime) — ✅ Available in v0
 - [Python](/docs/python-runtime) — ✅ Available in v0
 - [Go](/docs/go-sdk) — ✅ Available in v0
-- [C#/.NET](/docs/csharp-runtime) — 🚀 Planned for v1
+- C#/.NET — 🧭 Vision
 
 ### Bluelink
 
@@ -175,7 +179,7 @@ Well, this is partially true, but here's why we think the Celerity approach prov
 1. Celerity aims to leverage as much as possible in terms of what serverless platforms have to offer; often, the approach to portability is to run traditional applications in containers on a function-as-a-service platforms which misses out on all the benefits of the first-class integrations with event sources and API gateways that serverless platforms provide.
 2. Celerity provides a fully integrated approach that allows you to define and manage [application building blocks](#application-building-blocks) that allows for portable infrastructure[^5] in addition to the portability of your application code.
 
-[^1]: In the current plan for v1, Celerity only aims to support AWS, Azure, GCP and local environments. However, the goal is to support on-premise environments in the future.
+[^1]: The vision covers AWS, Azure, GCP and local environments, with on-premise environments as a future idea.
 [^2]: Serverless applications in this context refers to Function-as-a-Service (FaaS) platforms (Such as AWS Lambda) that integrate with event sources and API gateways.
 [^3]: Traditional applications in this context refers to those that are deployed as containers with a container orchestration service or virtual machines. An example of a container orchestration service would be a managed Kubernetes service such as Amazon EKS.
 [^4]: Additional tooling refers to third-party tools or commercial services that help with the migration of infrastructure such as databases between cloud providers.

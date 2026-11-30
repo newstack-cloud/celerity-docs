@@ -11,9 +11,9 @@ This section provides an overview of the versioning strategy for Celerity spanni
 
 ### v0 (Current) - Evolving Capabilities
 **Initial Release**: February 28th, 2027
-**Evolution Period**: February 2027 - February 2028
+**Evolution Period**: From February 2027, until v1
 
-v0 represents the initial release of Celerity with limited but functional capabilities that will continuously evolve until the release of v1.
+v0 represents the initial release of Celerity with limited but functional capabilities that will continuously evolve. v0 is what Celerity commits to: the features marked ✅ **Available in v0** and 🔄 **Planned for v0** throughout the documentation.
 
 The current v0 release supports deploying Celerity applications to AWS serverless environments with application handlers running in AWS Lambda, along with containerised deployments to Amazon ECS running the Celerity runtime:
 
@@ -40,22 +40,31 @@ The current v0 release supports deploying Celerity applications to AWS serverles
 - `celerity/cache` - AWS ElastiCache for Redis with an SDK abstraction covering all core Redis data structures (strings, hashes, lists, sets, sorted sets), atomic counters, transactions and a credentials provider for direct Redis client access.
 
 #### Cloud Provider Support
-- **AWS only** (initially), across both the AWS Serverless (API Gateway + Lambda) and AWS containerised (Amazon ECS) deployment targets. Amazon EKS is planned for v1.
+- **AWS only** (initially), across both the AWS Serverless (API Gateway + Lambda) and AWS containerised (Amazon ECS) deployment targets. Amazon EKS is part of the [vision](#the-vision---where-celerity-could-go).
 
-### v1 (Preview) - Full Capabilities
-**Target Release**: February 2028
+### v1 - Stable Specifications
 
-v1 represents the full vision of Celerity with complete multi-cloud capabilities:
+v1 is the point at which Celerity's resource specifications become stable: they drop the `-draft` suffix and changes to them follow compatibility guarantees. v1 includes whichever parts of the [vision](#the-vision---where-celerity-could-go) have been built by then; it is not a promise that all of the vision has been built. v1 has no release date.
 
-#### Supported Components
+### The Vision - Where Celerity Could Go
+
+The vision describes what Celerity could become: a single framework covering almost all backend needs, deployable to every major cloud provider. It is a direction, not a roadmap of committed features, and it is not tied to a version number or a release date.
+
+What gets built from the vision, and in what order, depends on how v0 is received and on feedback from people using it. Some of what is described here may arrive as part of v0's evolution, some may change shape, and some may not be built at all. Features from this vision are marked 🧭 **Vision** throughout the documentation, and the [design notes](/docs/framework/design-notes) keep the early designs for envisioned target environments and resource types.
+
+<Callout title="Help shape the vision" type="info">
+If a part of the vision matters to you, or something you need is missing from it, let us know. Feedback from v0 users is what decides which parts of the vision get built.
+</Callout>
+
+#### Envisioned Components
 - **Celerity CLI**: Full set of commands for starting projects along with the development and deployment lifecycle.
-- **Celerity Core Runtimes & SDKs**: Node.js, Python, Go and C#/.NET. Languages beyond these are considered case by case on demonstrated demand rather than committed in advance. Ahead-of-time compiled languages without a tailored SDK are usable through the [Local Runtime API](/docs/framework/runtime) on an OS-only runtime.
+- **Celerity Core Runtimes & SDKs**: Node.js, Python, Go and C#/.NET. Languages beyond these are considered case by case on demonstrated demand rather than committed in advance. Ahead-of-time compiled languages without a tailored SDK are usable by implementing the [Handler IPC Protocol](/docs/framework/runtime/handler-ipc-protocol) on an OS-only runtime.
 - **Celerity Workflow Runtime**: Workflow orchestration with support for every available language runtime, running as a containerised service with PostgreSQL-backed execution state, deployed with the containerised deployment targets.
-- **Client SDK for WebSocket APIs**: Client SDKs for browsers, Node.js and Python to interact with WebSocket APIs adhering to the [WebSocket Runtime Protocol](/docs/framework/runtime/websocket-runtime-protocol), that are also compatible with AWS API Gateway v2 WebSocket APIs. v1 adds a Python WebSocket client SDK.
+- **Client SDK for WebSocket APIs**: Client SDKs for browsers, Node.js and Python to interact with WebSocket APIs adhering to the [WebSocket Runtime Protocol](/docs/framework/runtime/websocket-runtime-protocol), that are also compatible with AWS API Gateway v2 WebSocket APIs. The vision adds a Python WebSocket client SDK.
 - [**Bluelink Deploy Engine**](https://bluelink.dev/docs/bluelink/overview): The engine that powers deployments of Celerity applications, supporting AWS, Azure and Google Cloud.
 - [**Bluelink Blueprint Language Server**](https://bluelink.dev/docs/bluelink/overview): Diagnostics, validation and auto-complete support for blueprints used to define Celerity applications.
 
-#### Supported Resource Types
+#### Envisioned Resource Types
 - `celerity/api`
     - AWS API Gateway for HTTP and WebSocket APIs for the AWS Serverless deployment target.
     - AWS ECS (available in v0) or EKS for HTTP and WebSocket APIs for the AWS deployment target with containers running the Celerity runtime.
@@ -103,7 +112,7 @@ v1 represents the full vision of Celerity with complete multi-cloud capabilities
     - Azure VNETs hosting Azure Functions, Azure Container Apps, AKS clusters, Azure SQL Databases and caches. VNET private endpoints are used to enable interaction with other Azure services. VNET security groups and NACLs are configured to open up traffic to specific ports to interact with databases, caches and other APIs.
     - Google Cloud VPCs hosting Google Cloud Functions, Google Cloud Run, GKE clusters, Google Cloud SQL Databases and caches. VPC private service connections are used to enable interaction with other Google Cloud services. VPC security groups and NACLs are configured to open up traffic to specific ports to interact with databases, caches and other APIs.
 
-- `celerity/workflow` - Run by the Celerity workflow runtime as a containerised service with PostgreSQL used for workflow state persistence. Cloud provider workflow services (AWS Step Functions, Azure Logic Apps, Google Cloud Workflows) are not used, and workflows can not be deployed to the serverless deployment targets; serverless container infrastructure is chosen through compute configuration instead.
+- [`celerity/workflow`](/docs/framework/design-notes/celerity-workflow) - Run by the Celerity workflow runtime as a containerised service with PostgreSQL used for workflow state persistence. Cloud provider workflow services (AWS Step Functions, Azure Logic Apps, Google Cloud Workflows) are not used, and workflows can not be deployed to the serverless deployment targets; serverless container infrastructure is chosen through compute configuration instead.
     - AWS ECS or EKS, backed by Fargate or EC2, for the AWS deployment target, with Amazon RDS for PostgreSQL.
     - Azure Container Apps or AKS for the Azure deployment target, with Azure Database for PostgreSQL.
     - Google Cloud Run or GKE for the Google Cloud deployment target, with Cloud SQL for PostgreSQL.
@@ -127,34 +136,34 @@ v1 represents the full vision of Celerity with complete multi-cloud capabilities
 
 - `celerity/sqlDatabase`
     - AWS RDS for PostgreSQL for the AWS deployment targets. (Available in v0)
-    - v1 adds MySQL support and multi-cloud:
+    - The vision adds MySQL support and multi-cloud:
     - AWS RDS for PostgreSQL and MySQL for the AWS deployment targets.
     - Azure SQL Databases for the Azure deployment targets.
     - Google Cloud SQL for PostgreSQL and MySQL for the Google Cloud deployment targets.
 
 - `celerity/cache`
     - AWS ElastiCache for Redis for the AWS deployment targets. (Available in v0)
-    - v1 adds multi-cloud:
+    - The vision adds multi-cloud:
     - AWS ElastiCache for Redis for the AWS deployment targets.
     - Azure Cache for Redis for the Azure deployment targets.
     - Google Cloud Memorystore for Redis for the Google Cloud deployment targets.
 
-#### Cloud Provider Support
+#### Envisioned Cloud Provider Support
 - **AWS** - Full support
 - **Azure** - Full support
 - **Google Cloud** - Full support
 
-### v1+ (Future) - Post-v1 Features
+### Future Ideas
 
-v1+ represents features that are planned for after the v1 release in February 2028. These are features that have been designed and or considered of but are not part of the v1 roadmap.
+Future ideas have been designed or considered but sit outside the vision. Like the vision, these are possibilities rather than commitments. Features from these ideas are marked 🔮 **Future vision** throughout the documentation, and some have early designs in the [design notes](/docs/framework/design-notes#resource-types).
 
-#### Planned Resource Types
+#### Envisioned Resource Types
 
-- `celerity/channel` - An opt-in real-time channel layer on top of WebSocket APIs providing pub/sub messaging, presence tracking, per-channel auth, and rate limiting. Channels are declared as resources in the blueprint and linked from a `celerity/api` with the WebSocket protocol. The runtime handles subscription management, message fan-out, and cross-node delivery in cluster deployments. A client SDK (`@celerity-sdk/channels`) provides channel subscription, presence, and automatic re-subscription on reconnect.
+- [`celerity/channel`](/docs/framework/design-notes/celerity-channel) - An opt-in real-time channel layer on top of WebSocket APIs providing pub/sub messaging, presence tracking, per-channel auth, and rate limiting. Channels are declared as resources in the blueprint and linked from a `celerity/api` with the WebSocket protocol. The runtime handles subscription management, message fan-out, and cross-node delivery in cluster deployments. A client SDK (`@celerity-sdk/channels`) provides channel subscription, presence, and automatic re-subscription on reconnect.
 
-#### Planned Provider Support
+#### Envisioned Provider Support
 
-- **Self-hosted/on-premise** - Support for self-hosted deployments is planned for v1+, the Celerity stack, control plane and your workloads running on a fully open source backing stack. The aim is to support both a single-node Docker Compose deployment and a Kubernetes-based deployment for larger scale needs.
+- **Self-hosted/on-premise** - Support for self-hosted deployments is a future idea, the Celerity stack, control plane and your workloads running on a fully open source backing stack. The aim is to support both a single-node Docker Compose deployment and a Kubernetes-based deployment for larger scale needs.
 
 ## Documentation Versioning Strategy
 
@@ -164,12 +173,12 @@ The Celerity-wide documentation uses a simple versioning approach:
 - **Format**: `vYYYY-MM-DD-draft` (e.g., `v2026-02-27-draft`)
 - **Purpose**: Single evolving specification for each resource type
 - **When to update**: When a stable resource specification changes
-- **Draft Status**: Will remain in draft until v1 release (February 2028)
+- **Draft Status**: Will remain in draft until v1
 - **Blueprint transform**: Matches the spec version
 
 ### 2) Ecosystem Compatibility
 - **v0**: Current capabilities (continuously evolving)
-- **v1**: Full planned capabilities (target: February 2028)
+- **v1**: Stable specifications, no release date (see [v1](#v1---stable-specifications))
 - **Purpose**: Indicates which ecosystem features are available
 - **When to update**: As ecosystem components are implemented
 
@@ -178,31 +187,31 @@ The Celerity-wide documentation uses a simple versioning approach:
 # `celerity/api`
 
 **Spec Version:** `v2026-02-27-draft`  
-**Ecosystem Compatibility:** v0 (Current) / v1 (Preview)
+**Ecosystem Compatibility:** v0 (Current) / Vision
 
 **blueprint transform:** `celerity-2026-02-27-draft`
 ```
 
 ### Simple Timeline
 1. **Current**: `v2026-02-27-draft` (single evolving spec)
-2. **v1 Release**: `v2028-02-29` (stable, no draft suffix)
+2. **v1 Release**: a stable spec version with no draft suffix, dated when v1 is released
 
 This approach allows us to:
 - **Keep it simple** - Single evolving spec per resource type
 - **Track current state** - Ecosystem compatibility shows what's available
-- **Provide roadmap** - Users can see both current capabilities and future plans
+- **Share the vision** - Users can see both current capabilities and where Celerity could go
 - **Easy maintenance** - Update spec as features are added
 
 ## Migration Path
 
-Users can start with v0 and gradually adopt new features as they become available. The documentation will be updated to reflect the current state while maintaining visibility into the full vision for v1.
+Users can start with v0 and gradually adopt new features as they become available. The documentation will be updated to reflect the current state while keeping the vision visible.
 
 ### Version Indicators in Documentation
 
 Throughout the documentation, you'll see the following indicators:
 - ✅ **Available in v0** - Features currently supported
 - 🔄 **Planned for v0** - Features coming in future v0 evolution
-- 🚀 **Planned for v1** - Features coming in v1 release
-- 🔮 **Planned for v1+** - Features planned for after v1 release
+- 🧭 **Vision** - Part of the vision for Celerity, not yet committed; whether and when it is built depends on feedback from v0
+- 🔮 **Future vision** - An idea beyond the current vision, not yet committed
 
-As v0 evolves, features will gradually move from 🔄 to ✅ as they become available, and from 🚀 to 🔄 as they move from v1 plans to v0 plans.
+As v0 evolves, features will gradually move from 🔄 to ✅ as they become available, and from 🧭 to 🔄 when a part of the vision is committed to as a v0 evolution.
