@@ -6,13 +6,13 @@ description: Celerity resource type for SQL databases
 **`celerity/sqlDatabase`**
 
 **Spec Version:** `v2026-02-27-draft`
-**Ecosystem Compatibility:** v0 (Current) / v1 (Preview)
+**Ecosystem Compatibility:** v0 (Current) / Vision
 
 **blueprint transform:** `celerity-2026-02-27-draft`
 
 <Callout title="Ecosystem Compatibility" type="info">
 - **v0 (Current)**: AWS only, supporting Amazon RDS and Aurora Serverless v2 for PostgreSQL with built-in schema management.
-- **v1 (Preview)**: Multi-cloud, supporting Amazon RDS/Aurora, Google Cloud SQL and Azure SQL Database for PostgreSQL and MySQL.
+- **Vision**: Multi-cloud, supporting Amazon RDS/Aurora, Google Cloud SQL and Azure SQL Database for PostgreSQL and MySQL.
 
 Read more about Celerity versions [here](/docs/framework/versions).
 </Callout>
@@ -34,7 +34,7 @@ The rest of this section lists fields that are available to configure the `celer
 <Callout title="Feature Availability" type="info">
 - ✅ **Available in v0** - Features currently supported
 - 🔄 **Planned for v0** - Features coming in future v0 evolution
-- 🚀 **Planned for v1** - Features coming in v1 release
+- 🧭 **Vision** - Part of the vision for Celerity, not yet committed
 </Callout>
 
 ### engine (required)
@@ -54,7 +54,7 @@ string
 | Value | Status |
 |---|---|
 | `postgres` | ✅ Available in v0 |
-| `mysql` | 🚀 Planned for v1 |
+| `mysql` | 🧭 Vision |
 
 ### name
 
@@ -122,7 +122,7 @@ boolean
 
 The authentication method used to connect to the database at runtime. This determines how handlers obtain credentials when connecting to the database.
 
-✅ **Available in v0** (AWS) / 🚀 **Planned for v1** (Google Cloud, Azure)
+✅ **Available in v0** (AWS) / 🧭 **Vision** (Google Cloud, Azure)
 
 **type**
 
@@ -254,9 +254,9 @@ When a VPC links to an SQL database, the database will be placed within the VPC'
 When a workflow links to an SQL database, the database is used as the execution store for the Celerity workflow runtime instead of Celerity provisioning a dedicated database for the workflow.
 The workflow runtime creates its own tables in the database and applies its schema migrations on startup. Only PostgreSQL databases can be used as a workflow execution store.
 
-🚀 **Planned for v1** - Workflow to SQL database links are planned for v1.
+🧭 **Vision**
 
-[Read more about Celerity workflows](/docs/framework/applications/resources/celerity-workflow#execution-store)
+[Read more about Celerity workflows](/docs/framework/design-notes/celerity-workflow#execution-store)
 
 ## Links To
 
@@ -589,6 +589,8 @@ When `authMode` is set to `"iam"`, handlers that link to this database are autom
 
 ## Target Environments
 
+This section covers the target environments available today. For how `celerity/sqlDatabase` is likely to work on envisioned target environments, see the [target design notes](/docs/framework/design-notes#target-environments).
+
 ### Local Development
 
 ✅ **Available in v0**
@@ -654,22 +656,6 @@ When `readReplicas` is enabled with Aurora, Celerity provisions Aurora reader in
 When `authMode` is set to `"iam"`, Celerity enables [IAM Database Authentication](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.html) on the RDS instance or Aurora cluster. An IAM-mapped database user is created during the schema migration phase, and the handler's execution role (Lambda or ECS task role) is granted the `rds-db:connect` permission scoped to the database resource and user. The SDK generates short-lived authentication tokens via STS at runtime instead of using static passwords.
 
 Both RDS Proxy and Aurora Serverless v2 support IAM authentication — the connection pooling behaviour is unchanged.
-
-### Google Cloud
-
-🚀 **Planned for v1** - The Google Cloud deployment target is planned for v1, it may become available in a future v0 evolution.
-
-SQL databases will be provisioned using [Google Cloud SQL](https://cloud.google.com/sql) for PostgreSQL and MySQL.
-
-When `authMode` is set to `"iam"`, Celerity enables [IAM Database Authentication](https://cloud.google.com/sql/docs/postgres/iam-authentication) on the Cloud SQL instance. The handler's service account is registered as a Cloud SQL IAM user and granted `roles/cloudsql.client` and `roles/cloudsql.instanceUser`. The SDK uses the Cloud SQL Connector to generate OAuth2 access tokens at runtime.
-
-### Azure
-
-🚀 **Planned for v1** - The Azure deployment target is planned for v1, it may become available in a future v0 evolution.
-
-SQL databases will be provisioned using [Azure Database](https://azure.microsoft.com/en-us/products/azure-sql/) for PostgreSQL and MySQL.
-
-When `authMode` is set to `"iam"`, Celerity enables [Entra ID Authentication](https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-azure-ad-authentication) on the Azure Database server. The handler's managed identity is granted database access, and the SDK fetches access tokens from Entra ID at runtime.
 
 ## App Deploy Configuration
 
@@ -1121,14 +1107,6 @@ The following example configures an Aurora Serverless v2 database with read repl
     }
 }
 ```
-
-### Google Cloud Configuration Options
-
-🚀 **Planned for v1** - The Google Cloud deployment targets are planned for v1, they may become available in a future v0 evolution.
-
-### Azure Configuration Options
-
-🚀 **Planned for v1** - The Azure deployment targets are planned for v1, they may become available in a future v0 evolution.
 
 ## SDK Operations
 

@@ -6,13 +6,13 @@ description: Celerity Queue resource type
 **`celerity/queue`**
 
 **Spec Version:** `v2026-02-27-draft`  
-**Ecosystem Compatibility:** v0 (Current) / v1 (Preview)
+**Ecosystem Compatibility:** v0 (Current) / Vision
 
 **blueprint transform:** `celerity-2026-02-27-draft`
 
 <Callout title="Ecosystem Compatibility" type="info">
 - **v0 (Current)**: AWS only, supporting Amazon SQS queues.
-- **v1 (Preview)**: Multi-cloud, supporting Amazon SQS, Google Cloud Pub/Sub, Google Cloud Tasks, Azure Service Bus queues and Azure Storage queues.
+- **Vision**: Multi-cloud, supporting Amazon SQS, Google Cloud Pub/Sub, Google Cloud Tasks, Azure Service Bus queues and Azure Storage queues.
 
 Read more about Celerity versions [here](/docs/framework/versions).
 </Callout>
@@ -29,7 +29,7 @@ The rest of this section lists fields that are available to configure the `celer
 <Callout title="Feature Availability" type="info">
 - ✅ **Available in v0** - Features currently supported
 - 🔄 **Planned for v0** - Features coming in future v0 evolution
-- 🚀 **Planned for v1** - Features coming in v1 release
+- 🧭 **Vision** - Part of the vision for Celerity, not yet committed
 </Callout>
 
 ### name
@@ -389,6 +389,8 @@ resources:
 
 ## Target Environments
 
+This section covers the target environments available today. For how `celerity/queue` is likely to work on envisioned target environments, see the [target design notes](/docs/framework/design-notes#target-environments).
+
 ### Local Development
 
 ✅ **Available in v0**
@@ -420,53 +422,6 @@ The maximum message size for SQS queues is `262,144` bytes (256 KiB) which is th
 The `visibilityTimeout` in the queue spec maps to the `VisibilityTimeout` property of the SQS queue.
 
 When a queue is configured as the dead-letter queue for another queue, it will be configured in the redrive policy of the parent queue. The dead-letter queue must match the FIFO configuration of the parent queue, so if the parent queue is a FIFO queue, the dead-letter queue must also be a FIFO queue and vice versa.
-
-### Google Cloud
-
-🚀 **Planned for v1** - This target environment is likely to be available in a future v0 evolution.
-
-In the Google Cloud environment, a queue is either implemented with [Google Cloud Pub/Sub](https://cloud.google.com/pubsub/docs) or [Google Cloud Tasks](https://cloud.google.com/tasks/docs).
-
-#### Pub/Sub
-
-A queue is implemented with Google Cloud Pub/Sub when the queue is configured to be FIFO as only Pub/Sub supports FIFO semantics in Google Cloud with [ordering keys](https://cloud.google.com/pubsub/docs/ordering). A queue is also implemented with Google Cloud Pub/Sub when the queue is a part of a dead-letter queue link. In these cases, a Pub/Sub topic is created with a subscription that are combined to act as a queue.
-
-The maximum size for a message is fixed at `10 MB`, with a request limit of `10 MB` and a maximum message size of `1,000` messages per request.
-
-Message retention can be configured for topics in Google Cloud Pub/Sub, with a default of `7 days` and a maximum of `31 days`. This can be configured in the [`app deploy configuration`](#google-cloud-configuration-options) file.
-
-The `visibilityTimeout` in the queue spec is not applicable for Pub/Sub queues as they are pull-based and do not have a visibility timeout. Instead, the subscription will be configured with a `ackDeadline` that determines how long a message will be retained in the subscription before it is considered unacknowledged and can be redelivered.
-
-When a `celerity/queue` is configured to be a dead-letter queue for another, when deployed to Google Cloud Pub/Sub, it will be configured as a dead-letter topic configured at the subscription level for the Celerity consumer(s) that process messages from the queue.
-
-#### Cloud Tasks
-
-A queue is implemented with Google Cloud Tasks when the queue is not configured to be FIFO and is not part of a dead-letter queue link. In this case, the queue is created as a Cloud Tasks queue with a push integration via a webhook to the consumer application that processes messages from the queue. The Celerity runtime will configure a webhook endpoint in the consumer application to receive messages from the Cloud Tasks queue.
-
-You can find a detailed comparison of the two services [here](https://cloud.google.com/tasks/docs/comp-pub-sub#detailed-feature-comparison). If you don't require FIFO semantics but Cloud Tasks is not suitable for your use case, you should consider using a `celerity/topic` instead of a queue.
-
-The maximum size for a message in Cloud Tasks is fixed at `1 MB`.
-
-The message retention period for Cloud Tasks is 30 days and cannot be configured.
-
-As Cloud Tasks is a push-based service with a single target, the `visibilityTimeout` in the queue spec is not applicable.
-
-There is no support for dead-letter queues in Cloud Tasks, when a relationship is identified in a blueprint that indicates that a queue is a dead-letter queue for another queue, Celerity will opt to use Pub/Sub instead of Cloud Tasks for the queue.
-
-### Azure
-
-🚀 **Planned for v1** - This target environment is likely to be available in a future v0 evolution.
-
-In the Azure environment, a queue is implemented as an [Azure Service Bus queue](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-queues-topics-subscriptions).
-Due to the many advantanges of Azure Service Bus queues over Azure Storage queues, Celerity only supports Service Bus queues for the `celerity/queue` resource type.
-See the comparison of the two services [here](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-azure-and-service-bus-queues-compared-contrasted).
-If you need queues that are large in capacity (above `80 GB`), you should consider building a custom solution using Azure Storage queues that is either completely vendor-specific or integrates with a Celerity application through an API endpoint or a `celerity/topic`.
-
-For the standard messaging tier, the maximum message size is `256 KB`. For the premium messaging tier, the maximum message size can be up to `100 MB`. The maximum message size can be configured in the [`app deploy configuration`](#azure-configuration-options) file but is dependent on the messaging tier that is used for the queue.
-
-The `visibilityTimeout` in the queue spec maps to the `LockDuration` property of the Azure Service Bus queue.
-
-When a `celerity/queue` is configured to be a dead-letter queue for another, when deployed to Azure Service Bus, it will be configured as a dead-letter queue configured at the subscription level for the Celerity consumer(s) that process messages from the queue.
 
 ## App Deploy Configuration
 
@@ -627,90 +582,6 @@ integer
     "appEnv": "production",
     "config": {
         "aws.sqs.myQueue.maxMessageSize": 1024 // 1 KiB
-    }
-  }
-}
-```
-
-### Google Cloud Configuration Options
-
-🚀 **Planned for v1** - This target environment is likely to be available in a future v0 evolution.
-
-#### gcloud.pubsub.topicAsQueue.messageRetentionPeriod
-
-The message retention period for Google Cloud Pub/Sub topics used for queues.
-You can disable message retention by setting this property to `disabled`.
-
-**Type**
-
-string
-
-**Deploy Targets**
-
-`gcloud`, `gcloud-serverless`
-
-**Default Value**
-
-`7d`
-
-**Minimum Value**
-
-`10m`
-
-**Maximum Value**
-
-`31d`
-
-**Example**
-
-```javascript
-{
-  "deployTarget": {
-    "name": "gcloud",
-    "appEnv": "production",
-    "config": {
-        "gcloud.pubsub.topicAsQueue.messageRetentionPeriod": "14d"
-    }
-  }
-}
-```
-
-#### gcloud.pubsub.topicAsQueue.\<queue\>.messageRetentionPeriod
-
-The message retention period for a specific Google Cloud Pub/Sub topic used for queues.
-`<queue>` is the name (key) of the queue resource in the blueprint, not the topic name in Google Cloud.
-
-You can disable message retention by setting this property to `disabled`.
-
-**Type**
-
-string
-
-**Deploy Targets**
-
-`gcloud`, `gcloud-serverless`
-
-**Default Value**
-
-`7d`
-
-**Minimum Value**
-
-`10m`
-
-**Maximum Value**
-
-`31d`
-
-**Example**
-
-```javascript
-{
-  "deployTarget": {
-    "name": "gcloud",
-    "appEnv": "production",
-    "config": {
-        "gcloud.pubsub.topicAsQueue.myQueue.messageRetentionPeriod": "14d"
     }
   }
 }

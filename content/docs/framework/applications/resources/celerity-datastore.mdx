@@ -6,13 +6,13 @@ description: Celerity resource type for NoSQL data stores
 **`celerity/datastore`**
 
 **Spec Version:** `v2026-02-27-draft`  
-**Ecosystem Compatibility:** v0 (Current) / v1 (Preview)
+**Ecosystem Compatibility:** v0 (Current) / Vision
 
 **blueprint transform:** `celerity-2026-02-27-draft`
 
 <Callout title="Ecosystem Compatibility" type="info">
 - **v0 (Current)**: AWS only, supporting Amazon DynamoDB.
-- **v1 (Preview)**: Multi-cloud, supporting Amazon DynamoDB, Google Cloud Firestore and Azure Cosmos DB.
+- **Vision**: Multi-cloud, supporting Amazon DynamoDB, Google Cloud Firestore and Azure Cosmos DB.
 
 Read more about Celerity versions [here](/docs/framework/versions).
 </Callout>
@@ -35,7 +35,7 @@ The rest of this section lists fields that are available to configure the `celer
 <Callout title="Feature Availability" type="info">
 - ✅ **Available in v0** - Features currently supported
 - 🔄 **Planned for v0** - Features coming in future v0 evolution
-- 🚀 **Planned for v1** - Features coming in v1 release
+- 🧭 **Vision** - Part of the vision for Celerity, not yet committed
 </Callout>
 
 ### name
@@ -112,7 +112,6 @@ A list of indexes to apply to the data store.
 **type**
 
 array[[dataStoreIndex](#datastoreindex)]
-
 
 ### timeToLive
 
@@ -407,6 +406,8 @@ A handler can link to a data store at runtime, linking a handler to a data store
 
 When a data store links out to a consumer, either a stream or pub/sub configuration will be created to allow the consumer to receive events from the data store.
 
+On AWS Serverless, the DynamoDB stream is an event source mapping for the consumer's handlers. On AWS (ECS), an Amazon EventBridge Pipe writes the stream's records to an SQS queue that the runtime polls.
+
 ✅ **Available in v0**
 
 [Read more about Celerity consumers](/docs/framework/applications/resources/celerity-consumer)
@@ -627,6 +628,8 @@ See the [NoSQL Datastore Schema Management](/docs/framework/applications/nosql-d
 
 ## Target Environments
 
+This section covers the target environments available today. For how `celerity/datastore` is likely to work on envisioned target environments, see the [target design notes](/docs/framework/design-notes#target-environments).
+
 ### Local Development
 
 ✅ **Available in v0**
@@ -636,8 +639,8 @@ In the local development environment, data stores are backed by a cloud-specific
 | Deploy Target | Local Emulator | Notes |
 |---|---|---|
 | `aws` / `aws-serverless` | [Amazon DynamoDB Local](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.html) | Full DynamoDB API compatibility including queries, GSIs, and streams |
-| `gcloud` / `gcloud-serverless` | [Firebase Emulator](https://firebase.google.com/docs/emulator-suite) | _Planned for v1_ |
-| `azure` / `azure-serverless` | _Planned for v1_ | |
+| `gcloud` / `gcloud-serverless` | [Firebase Emulator](https://firebase.google.com/docs/emulator-suite) | _Vision_ |
+| `azure` / `azure-serverless` | _Vision_ | |
 
 A single emulator instance is shared across all data stores in the local development environment. Key schema (partition keys, sort keys, and indexes) defined in the blueprint is used to create the local tables automatically.
 
@@ -652,14 +655,6 @@ There is a one-to-one mapping between the partition and sort keys defined for th
 Without any configuration, the underlying table will be created with the `PAY_PER_REQUEST` billing mode.
 
 The [app deploy configuration](#app-deploy-configuration) can be used to configure the data store with Amazon DynamoDB specific settings such as the read and write capacity units and types of indexes to create.
-
-### Google Cloud
-
-🚀 **Planned for v1** - This target environment will be available in a future v0 evolution.
-
-### Azure
-
-🚀 **Planned for v1** - This target environment will be available in a future v0 evolution.
 
 ## App Deploy Configuration
 
@@ -840,14 +835,6 @@ string
 }
 ```
 
-### Google Cloud Configuration Options
-
-🚀 **Planned for v1** - The Google Cloud deployment targets are planned for v1, it may become available in a future v0 evolution.
-
-### Azure Configuration Options
-
-🚀 **Planned for v1** - The Azure deployment targets are planned for v1, it may become available in a future v0 evolution.
-
 ## SDK Operations
 
 The Celerity SDKs provide a cloud-agnostic interface for reading and writing a data store. The full contract, covering every operation, the condition vocabulary, write preconditions, atomic writes, pagination and what each capability costs on each store, is specified in [Datastore SDK Operations](/docs/framework/applications/datastore-sdk-operations).
@@ -859,7 +846,6 @@ In outline:
 - **Preconditions**: existence, "unchanged since I read it", and arbitrary conditions on the item's own fields.
 
 For language-specific documentation, see [Node.js SDK - Datastore](/docs/node-runtime/datastore), [Python SDK - Datastore](/docs/python-runtime/datastore) and [Go SDK - Datastore](/docs/go-sdk/datastore).
-
 
 ## Schema Management
 

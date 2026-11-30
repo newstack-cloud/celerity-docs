@@ -6,13 +6,13 @@ description: Celerity Cache resource type
 **`celerity/cache`**
 
 **Spec Version:** `v2026-02-27-draft`
-**Ecosystem Compatibility:** v0 (Current) / v1 (Preview)
+**Ecosystem Compatibility:** v0 (Current) / Vision
 
 **blueprint transform:** `celerity-2026-02-27-draft`
 
 <Callout title="Ecosystem Compatibility" type="info">
 - **v0 (Current)**: AWS only, supporting Amazon ElastiCache for Redis.
-- **v1 (Preview)**: Multi-cloud, supporting Amazon ElastiCache for Redis, Azure Cache for Redis and Google Cloud Memorystore for Redis.
+- **Vision**: Multi-cloud, supporting Amazon ElastiCache for Redis, Azure Cache for Redis and Google Cloud Memorystore for Redis.
 
 Read more about Celerity versions [here](/docs/framework/versions).
 </Callout>
@@ -39,7 +39,7 @@ The rest of this section lists fields that are available to configure the `celer
 <Callout title="Feature Availability" type="info">
 - ✅ **Available in v0** - Features currently supported
 - 🔄 **Planned for v0** - Features coming in future v0 evolution
-- 🚀 **Planned for v1** - Features coming in v1 release
+- 🧭 **Vision** - Part of the vision for Celerity, not yet committed
 </Callout>
 
 ### name
@@ -86,7 +86,7 @@ string
 
 The authentication method used to connect to the cache at runtime. This determines how handlers obtain credentials when connecting to the cache.
 
-✅ **Available in v0** (AWS) / 🚀 **Planned for v1** (Google Cloud, Azure)
+✅ **Available in v0** (AWS) / 🧭 **Vision** (Google Cloud, Azure)
 
 **type**
 
@@ -448,6 +448,8 @@ When `authMode` is set to `"iam"`, handlers that link to this cache are automati
 
 ## Target Environments
 
+This section covers the target environments available today. For how `celerity/cache` is likely to work on envisioned target environments, see the [target design notes](/docs/framework/design-notes#target-environments).
+
 ### Local Development
 
 ✅ **Available in v0**
@@ -459,8 +461,8 @@ When `celerity dev run` starts, cache resources are automatically available and 
 | Deploy Target | Local Emulator | Notes |
 |---|---|---|
 | `aws` / `aws-serverless` | [Valkey](https://valkey.io/) | Redis OSS-compatible, shared with config stores |
-| `gcloud` / `gcloud-serverless` | [Valkey](https://valkey.io/) | _Planned for v1_ |
-| `azure` / `azure-serverless` | [Valkey](https://valkey.io/) | _Planned for v1_ |
+| `gcloud` / `gcloud-serverless` | [Valkey](https://valkey.io/) | _Vision_ |
+| `azure` / `azure-serverless` | [Valkey](https://valkey.io/) | _Vision_ |
 
 ### AWS
 
@@ -489,22 +491,6 @@ The [app deploy configuration](#app-deploy-configuration) can be used to configu
 When `authMode` is set to `"iam"`, Celerity enables [IAM Authentication](https://docs.aws.amazon.com/AmazonElastiCache/latest/red-ug/auth-iam.html) on the ElastiCache replication group. An IAM-enabled ElastiCache user is created with the appropriate access string, and the handler's execution role (Lambda or ECS task role) is granted the `elasticache:Connect` permission scoped to the cache resource and user. The SDK generates short-lived authentication tokens via SigV4 presigned requests at runtime instead of using a static AUTH token.
 
 IAM authentication is supported for both single-instance and cluster mode configurations. Transit encryption (TLS) is always enabled on the replication group: both `authMode` values require it, so it is not configurable.
-
-### Google Cloud
-
-🚀 **Planned for v1** - The Google Cloud deployment target is planned for v1, it may become available in a future v0 evolution.
-
-Caches will be provisioned using [Google Cloud Memorystore for Valkey](https://cloud.google.com/memorystore/docs/valkey/product-overview).
-
-When `authMode` is set to `"iam"`, Celerity enables IAM Authentication on the Memorystore instance. The handler's service account is granted the necessary Memorystore IAM roles. The SDK uses OAuth2 access tokens for authentication at runtime.
-
-### Azure
-
-🚀 **Planned for v1** - The Azure deployment target is planned for v1, it may become available in a future v0 evolution.
-
-Caches will be provisioned using [Azure Cache for Redis](https://azure.microsoft.com/en-us/products/cache/).
-
-When `authMode` is set to `"iam"`, Celerity enables [Entra ID Authentication](https://learn.microsoft.com/en-us/azure/azure-cache-for-redis/cache-azure-active-directory-for-authentication) on the Azure Cache for Redis instance. The handler's managed identity is granted cache access, and the SDK fetches access tokens from Entra ID at runtime.
 
 ## App Deploy Configuration
 
@@ -736,14 +722,6 @@ string
     }
 }
 ```
-
-### Google Cloud Configuration Options
-
-🚀 **Planned for v1** - The Google Cloud deployment targets are planned for v1, they may become available in a future v0 evolution.
-
-### Azure Configuration Options
-
-🚀 **Planned for v1** - The Azure deployment targets are planned for v1, they may become available in a future v0 evolution.
 
 ## SDK Operations
 

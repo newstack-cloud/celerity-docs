@@ -6,13 +6,13 @@ description: Celerity Config resource type
 **`celerity/config`**
 
 **Spec Version:** `v2026-02-27-draft`  
-**Ecosystem Compatibility:** v0 (Current) / v1 (Preview)
+**Ecosystem Compatibility:** v0 (Current) / Vision
 
 **blueprint transform:** `celerity-2026-02-27-draft`
 
 <Callout title="Ecosystem Compatibility" type="info">
 - **v0 (Current)**: AWS only, supporting AWS Secrets Manager and AWS SSM Parameter Store.
-- **v1 (Preview)**: Multi-cloud, supporting Google Cloud Secret Manager and Azure Key Vault in addition to AWS Secrets Manager and AWS SSM Parameter Store.
+- **Vision**: Multi-cloud, supporting Google Cloud Secret Manager and Azure Key Vault in addition to AWS Secrets Manager and AWS SSM Parameter Store.
 
 Read more about Celerity versions [here](/docs/framework/versions).
 </Callout>
@@ -33,7 +33,7 @@ You have 2 options for configuring a Celerity application, use a secret and conf
 <Callout title="Feature Availability" type="info">
 - ✅ **Available in v0** - Features currently supported
 - 🔄 **Planned for v0** - Features coming in future v0 evolution
-- 🚀 **Planned for v1** - Features coming in v1 release
+- 🧭 **Vision** - Part of the vision for Celerity, not yet committed
 </Callout>
 
 ### name
@@ -104,7 +104,7 @@ This is only applicable to secrets that are auto-populated by Celerity for links
 
 If not set, secrets managed by Celerity will not be rotated automatically.
 
-🚀 **Planned for v1** - Secret rotation functionality may become available in a future v0 evolution.
+🧭 **Vision** - Secret rotation is not yet committed.
 
 **type**
 
@@ -173,9 +173,9 @@ An API can link to a store to access secrets and configuration at runtime, linki
 
 A workflow can link to a store to access secrets and configuration at runtime, linking an application to a config resource will automatically make secrets and configuration accessible to all handlers in the application without having to link each handler to the config resource.
 
-🚀 **Planned for v1** - This link is applicable for workflow applications.
+🧭 **Vision** - This link is applicable for workflow applications.
 
-[Read more about Celerity workflows](/docs/framework/applications/resources/celerity-workflow)
+[Read more about Celerity workflows](/docs/framework/design-notes/celerity-workflow)
 
 ### `celerity/consumer`
 
@@ -306,6 +306,8 @@ For resource types that have an abstraction in the handlers SDK (e.g. `celerity/
 
 ## Target Environments
 
+This section covers the target environments available today. For how `celerity/config` is likely to work on envisioned target environments, see the [target design notes](/docs/framework/design-notes#target-environments).
+
 ### Local Development
 
 ✅ **Available in v0**
@@ -357,54 +359,12 @@ If `replicate` is set to `true` and `encryptionKeyId` is provided, the encryptio
 
 #### Rotation
 
-🚀 **Planned for v1** - Secret rotation functionality may become available in a future v0 evolution.
+🧭 **Vision** - Secret rotation is not yet committed.
 
 When the `rotation` field is set in the `celerity/config` resource, Celerity will automatically rotate secrets that are managed by Celerity.
 This is only applicable to secrets that are auto-populated by Celerity for links between handlers or application resource types and infrastructure resources.
 A lambda function will be created in each region that the config store is saved to, which will be triggered by a CloudWatch event rule to rotate the secrets in the store based on the `period` (in days) specified in the rotation configuration.
 This lambda function will have permissions to update the specific infrastructure resources that the config store is linked to, such as an SQL database or a cache.
-
-### Google Cloud
-
-🚀 **Planned for v1** - This target environment will be available in a future v0 evolution.
-
-In the Google Cloud environment, secrets and configuration is stored with the [Google Cloud Secret Manager](https://cloud.google.com/secret-manager/docs) service.
-
-A secret store will be stored as a single secret in the Secret Manager service as a JSON-encoded string of key/value pairs.
-
-The maximum size of a secret in Google Cloud Secret Manager is 64KB, if the secret store exceeds this size, saving the secret will fail. To get around this you can split your secrets and configuration across multiple `celerity/config` resources.
-
-If `replicate` is set to `true`, the secret store will be replicated across multiple regions in a way that is managed by Google Cloud through the [Automatic](https://cloud.google.com/secret-manager/docs/choosing-replication#automatic) replication policy.
-
-The `encryptionKeyId` field is not supported in Google Cloud Secret Manager, Google Cloud manages encryption keys for you.
-
-#### Rotation
-
-When the `rotation` field is set in the `celerity/config` resource, Celerity will automatically rotate secrets that are managed by Celerity.
-This is only applicable to secrets that are auto-populated by Celerity for links between handlers or application resource types and infrastructure resources.
-A google cloud function will be created to rotate secrets, which will be triggered by a Cloud Scheduler job to rotate the secrets in the store based on the `period` (in days) specified in the rotation configuration.
-This google cloud function will have permissions to update the specific infrastructure resources that the config store is linked to, such as an SQL database or a cache.
-
-### Azure
-
-🚀 **Planned for v1** - This target environment will be available in a future v0 evolution.
-
-In the Azure environment, secrets and configuration is stored with the [Azure Key Vault](https://docs.microsoft.com/en-us/azure/key-vault/general/overview) service.
-
-A secret store will be stored as a single secret in the Key Vault service as a JSON-encoded string of key/value pairs.
-
-The maximum size of a secret in Azure Key Vault is 25KB, if the secret store exceeds this size, saving the secret will fail. To get around this you can split your secrets and configuration across multiple `celerity/config` resources.
-
-If `replicate` is set to `true`, the secret store will be replicated across multiple regions in a way that is managed by Azure.
-
-The `encryptionKeyId` field is not supported in Azure Key Vault, Azure manages encryption keys for you.
-
-#### Rotation
-
-When the `rotation` field is set in the `celerity/config` resource, Celerity will automatically rotate secrets that are managed by Celerity.
-This is only applicable to secrets that are auto-populated by Celerity for links between handlers or application resource types and infrastructure resources.
-An azure function will be created to rotate secrets, which will be triggered by a Timer Trigger to rotate the secrets in the store based on the `period` (in days) specified in the rotation configuration.
-This azure function will have permissions to update the specific infrastructure resources that the config store is linked to, such as an SQL database or a cache.
 
 ## App Deploy Configuration
 

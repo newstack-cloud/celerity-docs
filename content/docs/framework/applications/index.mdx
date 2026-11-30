@@ -9,13 +9,13 @@ Compute resources make up the compute components of your application that can ru
 
 Infrastructure resources allow you to define common components such as queues, databases and VPCs that an application depends on.
 
-There are 5 main compute resource types for a Celerity application including [`celerity/api`](/docs/framework/applications/resources/celerity-api), [`celerity/consumer`](/docs/framework/applications/resources/celerity-consumer)[^3], [`celerity/schedule`](/docs/framework/applications/resources/celerity-schedule), [`celerity/workflow`](/docs/framework/applications/resources/celerity-workflow) and [`celerity/handler`](/docs/framework/applications/resources/celerity-handler).
+There are 4 main compute resource types for a Celerity application including [`celerity/api`](/docs/framework/applications/resources/celerity-api), [`celerity/consumer`](/docs/framework/applications/resources/celerity-consumer)[^3], [`celerity/schedule`](/docs/framework/applications/resources/celerity-schedule) and [`celerity/handler`](/docs/framework/applications/resources/celerity-handler).
 
 There are 7 main infrastructure resource types including [`celerity/vpc`](/docs/framework/applications/resources/celerity-vpc), [`celerity/sqlDatabase`](/docs/framework/applications/resources/celerity-sql-database), [`celerity/datastore`](/docs/framework/applications/resources/celerity-datastore), [`celerity/cache`](/docs/framework/applications/resources/celerity-cache), [`celerity/topic`](/docs/framework/applications/resources/celerity-topic), [`celerity/queue`](/docs/framework/applications/resources/celerity-queue) and [`celerity/bucket`](/docs/framework/applications/resources/celerity-bucket).
 
 In addition to these, there are also convenience resource types for shared handler configuration ([`celerity/handlerConfig`](/docs/framework/applications/resources/celerity-handler-config)) and application secrets and configuration ([`celerity/config`](/docs/framework/applications/resources/celerity-config)).
 
-A [`celerity/channel`](/docs/framework/applications/resources/celerity-channel) resource type is planned for v1+ that provides an opt-in real-time channel layer on top of WebSocket APIs, adding pub/sub messaging, presence tracking, per-channel auth and rate limiting.
+Two further resource types are described in [design notes](/docs/framework/design-notes#resource-types) rather than here, because they are not available yet. [`celerity/workflow`](/docs/framework/design-notes/celerity-workflow), part of the vision, orchestrates handlers as a series of steps. [`celerity/channel`](/docs/framework/design-notes/celerity-channel), a future idea, adds an opt-in real-time channel layer on top of WebSocket APIs, with pub/sub messaging, presence tracking, per-channel auth and rate limiting.
 
 Each of these resource types are versioned over time, the implementation of these resource types are spread across the Celerity runtime and [Bluelink deploy engine](https://bluelink.dev/docs/bluelink/overview).
 The runtime and deploy engine projects will indicate which resource versions are supported for a given version of the software.

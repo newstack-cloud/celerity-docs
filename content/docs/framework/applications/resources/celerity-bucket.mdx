@@ -6,13 +6,13 @@ description: The Celerity bucket resource type
 **`celerity/bucket`**
 
 **Spec Version:** `v2026-02-27-draft`  
-**Ecosystem Compatibility:** v0 (Current) / v1 (Preview)
+**Ecosystem Compatibility:** v0 (Current) / Vision
 
 **blueprint transform:** `celerity-2026-02-27-draft`
 
 <Callout title="Ecosystem Compatibility" type="info">
 - **v0 (Current)**: AWS only, with support for Amazon S3.
-- **v1 (Preview)**: Multi-cloud with support for Amazon S3, Google Cloud Storage and Azure Blob Storage.
+- **Vision**: Multi-cloud with support for Amazon S3, Google Cloud Storage and Azure Blob Storage.
 
 Read more about Celerity versions [here](/docs/framework/versions).
 </Callout>
@@ -27,7 +27,7 @@ The rest of this section lists fields that are available to configure the `celer
 <Callout title="Feature Availability" type="info">
 - ✅ **Available in v0** - Features currently supported
 - 🔄 **Planned for v0** - Features coming in future v0 evolution
-- 🚀 **Planned for v1** - Features coming in v1 release
+- 🧭 **Vision** - Part of the vision for Celerity, not yet committed
 </Callout>
 
 ### name
@@ -459,7 +459,6 @@ array[[transitionConfig](#transitionconfig)]
 
 `365`
 
-
 ### abortIncompleteMultipartUploadConfig
 
 <FieldsHeading />
@@ -740,6 +739,8 @@ When a bucket is linked to a consumer, the consumer will be configured to receiv
 
 For FaaS-based target environments, the handlers configured for the consumer are triggered directly by the object storage service's own event notifications (in AWS, an S3 notification configuration targeting the handler function). Because that configuration belongs to the bucket rather than to each consumer, two consumers listening for the same event type on one bucket must narrow to non-overlapping object key prefixes or suffixes.
 
+For the AWS (ECS) target environment, the bucket sends its events to Amazon EventBridge, and an EventBridge rule routes them to an SQS queue that the consumer application polls.
+
 To gain greater control over throughput and processing of events, or to deliver the same events to several consumers without that constraint, you can link the bucket to a queue or topic and have the application consume events from there.
 
 ✅ **Available in v0**
@@ -750,9 +751,9 @@ To gain greater control over throughput and processing of events, or to deliver 
 
 When a bucket is linked to a workflow, a workflow execution will be triggered when an event occurs in the bucket, such as an object being created, deleted, or updated. Workflows are run by the Celerity workflow runtime in every target environment, so an intermediary component is triggered by the bucket event to start the workflow execution by calling the workflow API provided by the Celerity workflow runtime.
 
-🚀 **Planned for v1** - Bucket to workflow links are planned for v1.
+🧭 **Vision**
 
-[Read more about Celerity Workflows](/docs/framework/applications/resources/celerity-workflow)
+[Read more about Celerity Workflows](/docs/framework/design-notes/celerity-workflow)
 
 ## Examples
 
@@ -938,6 +939,8 @@ Only Amazon S3 is supported in the current iteration of Celerity v0.
 
 ## Target Environments
 
+This section covers the target environments available today. For how `celerity/bucket` is likely to work on envisioned target environments, see the [target design notes](/docs/framework/design-notes#target-environments).
+
 ### Local Development
 
 ✅ **Available in v0**
@@ -967,36 +970,6 @@ A bucket resource will be created in each of the specified regions in the same s
 Prefix-based replication is not supported in AWS, so all objects in the bucket will be replicated to the specified regions.
 
 If enabling replication for an existing bucket, you will need to initiate a batch replication job to copy existing objects to the replicated buckets, Celerity (or the underlying S3 service) will not automatically copy existing objects to the replicated buckets.
-
-### Google Cloud
-
-🚀 **Planned for v1** - The Google Cloud deployment target is planned for v1, it may become available in a future v0 evolution.
-
-In Google Cloud, the `celerity/bucket` resource is implemented using [Google Cloud Storage](https://cloud.google.com/storage) buckets.
-
-When replication is enabled, Celerity will create a dual-region replication configuration for the bucket with the region for the deployment of the bucket and a single region to replicate to.
-
-<Callout title="Warning" type="warning">
-When more than one region is specified for replication, only the first region will be used, as Celerity only supports dual-region replication for Google Cloud Storage buckets.
-</Callout>
-
-### Azure
-
-🚀 **Planned for v1** - The Azure deployment target is planned for v1, it may become available in a future v0 evolution.
-
-In Azure, the `celerity/bucket` resource is implemented using [Azure Blob Storage](https://learn.microsoft.com/en-us/azure/storage/blobs/).
-
-When replication is enabled, Celerity will create a replication configuration for the container with a simple rule to replicate objects to the specified regions.
-
-A storage account will be created in each of the specified regions, and the container will be created in each of the storage accounts. A replication policy will be created to replicate objects to the configured regions.
-
-Prefix-based replication is not supported in Azure Blob Storage, so all objects in the container will be replicated to the specified regions.
-
-When updating an existing bucket with replication enabled, Celerity will set a `minCreationTime` (based on the time the container was created) on the replication policy to ensure existing and new objects are replicated to the specified regions.
-
-<Callout title="Azure supports up to 2 regions for replication" type="warning">
-When more than two regions are specified for replication, only the first two regions will be used, as Azure Blob Storage only supports replication to two regions (storage accounts).
-</Callout>
 
 ## App Deploy Configuration
 

@@ -6,13 +6,13 @@ description: Celerity resource type for VPCs
 **`celerity/vpc`**
 
 **Spec Version:** `v2026-02-27-draft`  
-**Ecosystem Compatibility:** v0 (Current) / v1 (Preview)
+**Ecosystem Compatibility:** v0 (Current) / Vision
 
 **blueprint transform:** `celerity-2026-02-27-draft`
 
 <Callout title="Ecosystem Compatibility" type="info">
 - **v0 (Current)**: AWS only, supporting Amazon VPCs.
-- **v1 (Preview)**: Multi-cloud, supporting Amazon VPCs, Google Cloud VPCs and Azure VNets.
+- **Vision**: Multi-cloud, supporting Amazon VPCs, Google Cloud VPCs and Azure VNets.
 
 Read more about Celerity versions [here](/docs/framework/versions).
 </Callout>
@@ -27,7 +27,7 @@ The rest of this section lists fields that are available to configure the `celer
 <Callout title="Feature Availability" type="info">
 - ✅ **Available in v0** - Features currently supported
 - 🔄 **Planned for v0** - Features coming in future v0 evolution
-- 🚀 **Planned for v1** - Features coming in v1 release
+- 🧭 **Vision** - Part of the vision for Celerity, not yet committed
 </Callout>
 
 ### name (required)
@@ -147,7 +147,7 @@ The `celerity.api.vpc.egress` annotation narrows their outbound access, and on s
 
 ✅ **Available in v0** for the ECS-backed AWS target, where the link places the ECS service running the API and the load balancer fronting it.
 
-🚀 **Planned for v1** - Placement of the API itself in the EKS-backed AWS target and in the Google Cloud and Azure containerised targets.
+🧭 **Vision** - Placement of the API itself in the EKS-backed AWS target and in the Google Cloud and Azure containerised targets.
 
 [Read more about Celerity APIs](/docs/framework/applications/resources/celerity-api)
 
@@ -171,7 +171,7 @@ The `celerity.consumer.vpc.egress` annotation narrows their outbound access, and
 
 ✅ **Available in v0** for the ECS-backed AWS target, where the link places the ECS service running the consumer application.
 
-🚀 **Planned for v1** - Placement of the consumer application itself in the EKS-backed AWS target and in the Google Cloud and Azure containerised targets.
+🧭 **Vision** - Placement of the consumer application itself in the EKS-backed AWS target and in the Google Cloud and Azure containerised targets.
 
 [Read more about Celerity consumers](/docs/framework/applications/resources/celerity-consumer)
 
@@ -186,7 +186,7 @@ The `celerity.schedule.vpc.egress` annotation narrows their outbound access, and
 
 ✅ **Available in v0** for the ECS-backed AWS target, where the link places the ECS service running the schedule application.
 
-🚀 **Planned for v1** - Placement of the schedule application component itself in the EKS-backed AWS target and in the Google Cloud and Azure containerised targets.
+🧭 **Vision** - Placement of the schedule application component itself in the EKS-backed AWS target and in the Google Cloud and Azure containerised targets.
 
 [Read more about Celerity schedules](/docs/framework/applications/resources/celerity-schedule)
 
@@ -194,9 +194,9 @@ The `celerity.schedule.vpc.egress` annotation narrows their outbound access, and
 
 When a VPC resource links to a `celerity/workflow` resource, the VPC will be used to place the workflow runtime service in the target environment. Workflows are always deployed as containerised services with the `aws`, `gcloud` or `azure` target environment, where they can also run on serverless container infrastructure such as AWS Fargate, Google Cloud Run or Azure Container Apps.
 
-🚀 **Planned for v1** - A VPC resource will be able to link to `celerity/workflow` resources when workflows are supported.
+🧭 **Vision** - A VPC resource would be able to link to `celerity/workflow` resources if workflows are built.
 
-[Read more about Celerity workflows](/docs/framework/applications/resources/celerity-workflow)
+[Read more about Celerity workflows](/docs/framework/design-notes/celerity-workflow)
 
 ### `celerity/cache`
 
@@ -395,6 +395,8 @@ resources:
 
 ## Target Environments
 
+This section covers the target environments available today. For how `celerity/vpc` is likely to work on envisioned target environments, see the [target design notes](/docs/framework/design-notes#target-environments).
+
 ### Local Development
 
 VPCs are not provisioned in the local development environment.
@@ -428,18 +430,6 @@ If a handler needs the internet and nothing inside the VPC, the cheapest answer 
 </Callout>
 
 Handlers in a private subnet reach the internet over IPv6 through an egress-only path, so IPv6 traffic can leave the VPC but nothing on the internet can open a connection to a handler.
-
-### Google Cloud
-
-🚀 **Planned for v1** - The Google Cloud deployment target is planned for v1, it may become available in a future v0 evolution.
-
-Celerity VPCs are provisioned in Google Cloud using the VPC resource type in `custom` mode along with associated networking resources. The Celerity VPC presets map to configurations of subnets, routing and access controls required for resources such as applications, databases and caches to be placed in the VPC. A [`referenced`](#mode) VPC is resolved by its Celerity `name` (via network labelling); Google Cloud VPCs are global, so no region needs to match.
-
-### Azure
-
-🚀 **Planned for v1** - The Azure deployment target is planned for v1, it may become available in a future v0 evolution.
-
-Celerity VPCs are provisioned in Azure using VNets and associated networking resources. The Celerity VPC presets map to configurations of subnets, routing and access controls required for resources such as applications, databases and caches to be placed in the VNet. A [`referenced`](#mode) VNet is resolved by its Celerity `name`; as with AWS, Azure VNets are regional, so the referenced VNet must be in the same region as the resources placed into it.
 
 ## App Deploy Configuration
 

@@ -6,13 +6,13 @@ description: Celerity Consumer resource type
 **`celerity/consumer`**
 
 **Spec Version:** `v2026-02-27-draft`  
-**Ecosystem Compatibility:** v0 (Current) / v1 (Preview)
+**Ecosystem Compatibility:** v0 (Current) / Vision
 
 **blueprint transform:** `celerity-2026-02-27-draft`
 
 <Callout title="Ecosystem Compatibility" type="info">
 - **v0 (Current)**: AWS only, supporting AWS SQS queues and other event sources for Lambda functions and for containerised consumer applications deployed to Amazon ECS.
-- **v1 (Preview)**: Multi-cloud with support for Amazon SQS, Google Cloud Pub/Sub, Azure Service Bus and other event sources for containerised and FaaS applications. Adds Amazon EKS for the AWS deployment target.
+- **Vision**: Multi-cloud with support for Amazon SQS, Google Cloud Pub/Sub, Azure Service Bus and other event sources for containerised and FaaS applications. Adds Amazon EKS for the AWS deployment target.
 
 Read more about Celerity versions [here](/docs/framework/versions).
 </Callout>
@@ -39,7 +39,7 @@ The rest of this section lists fields that are available to configure the `celer
 <Callout title="Feature Availability" type="info">
 - ✅ **Available in v0** - Features currently supported
 - 🔄 **Planned for v0** - Features coming in future v0 evolution
-- 🚀 **Planned for v1** - Features coming in v1 release
+- 🧭 **Vision** - Part of the vision for Celerity, not yet committed
 </Callout>
 
 ### sourceId (conditionally required)
@@ -83,7 +83,7 @@ integer
 ### visibilityTimeout
 
 The time in seconds that a message is hidden from other consumers after being retrieved from the queue or message broker.
-This value is not applicable to the AWS Serverless target — the only v0 deploy target currently available — and is only honoured by container-backed targets planned for a future v0 evolution; see the [configuration mappings](#configuration-mappings) section for more details.
+This value is honoured where the Celerity runtime polls for messages: the [AWS](#aws) target environment (Amazon ECS) and [local development](#local-development). It does not apply to the AWS Serverless target environment, where polling is handled by the Lambda event source mapping; see the [configuration mappings](#configuration-mappings) section for more details.
 
 ✅ **Available in v0**
 
@@ -94,7 +94,7 @@ integer
 ### waitTimeSeconds
 
 The time in seconds to wait for messages to become available in the queue or message broker before polling again.
-This value is not applicable to the AWS Serverless target — the only v0 deploy target currently available — and is only honoured by container-backed targets planned for a future v0 evolution; see the [configuration mappings](#configuration-mappings) section for more details.
+This value is honoured where the Celerity runtime polls for messages: the [AWS](#aws) target environment (Amazon ECS) and [local development](#local-development). It does not apply to the AWS Serverless target environment, where polling is handled by the Lambda event source mapping; see the [configuration mappings](#configuration-mappings) section for more details.
 
 ✅ **Available in v0**
 
@@ -228,7 +228,7 @@ The kind of subnet that the consumer application should be deployed to.
 
 ✅ **Available in v0** for the ECS-backed AWS target, where it selects the subnet tier for the ECS service running the consumer application.
 
-🚀 **Planned for v1** - Placement of the consumer application itself in the EKS-backed AWS target and in the Google Cloud and Azure containerised targets.
+🧭 **Vision** - Placement of the consumer application itself in the EKS-backed AWS target and in the Google Cloud and Azure containerised targets.
 
 **type**
 
@@ -272,7 +272,7 @@ ___
 The kind of ingress used for the consumer application.
 This is only applicable when the consumer is deployed to a containerised environment that subscribes to a queue or topic via a push model. (e.g. Google Cloud Run)
 
-🚀 **Planned for v1** - This annotation will be applicable when consumers can be deployed to a containerised environment, it may become available in a future v0 evolution.
+🧭 **Vision** - This annotation applies once consumers can be deployed to a containerised environment.
 
 **type**
 
@@ -599,7 +599,7 @@ When deploying to serverless environments, a consumer is a placeholder for a con
 
 ✅ **Available in v0** for the ECS-backed AWS target, where the link places the ECS service running the consumer application.
 
-🚀 **Planned for v1** - Placement of the consumer application itself in the EKS-backed AWS target and in the Google Cloud and Azure containerised targets.
+🧭 **Vision** - Placement of the consumer application itself in the EKS-backed AWS target and in the Google Cloud and Azure containerised targets.
 
 [Read more about Celerity VPCs](/docs/framework/applications/resources/celerity-vpc)
 
@@ -708,6 +708,8 @@ See [`celerity/handler`](/docs/framework/applications/resources/celerity-handler
 
 ## Target Environments
 
+This section covers the target environments available today. For how `celerity/consumer` is likely to work on envisioned target environments, see the [target design notes](/docs/framework/design-notes#target-environments).
+
 ### Local Development
 
 ✅ **Available in v0**
@@ -726,15 +728,20 @@ Links from VPCs to consumers are ignored for this environment as the consumer ap
 
 ✅ **Available in v0** for [ECS](#ecs).
 
-🚀 **Planned for v1** for [EKS](#eks).
+🧭 **Vision** for [EKS](/docs/framework/design-notes/amazon-eks#celerityconsumer).
 
-In the AWS environment, a consumer is deployed as a containerised version of the Celerity runtime that polls an SQS queue or consumes a Kinesis or DynamoDB stream for messages, depending on the configured event source.
+In the AWS environment, a consumer is deployed as a containerised version of the Celerity runtime that polls an SQS queue for messages. Every event source reaches the runtime through an SQS queue, and only the way messages get into the queue differs.
 
 When the `sourceId` is a Celerity topic, an SQS Queue is created to subscribe to the topic to implement a reliable and scalable fan-out approach. The consumer application is then configured to poll the SQS Queue for messages.
 
-For Kinesis and DynamoDB streams, the Celerity runtime variation with an embedded [KCL MultiLangDaemon](https://docs.aws.amazon.com/streams/latest/dev/develop-kcl-consumers-non-java.html) is used to consume messages from the stream, with the runtime consuming events received by the KCL MultiLangDaemon. The [Kinesis Adaptor for DynamoDB Streams](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Streams.KCLAdapter.html) is used to consume DynamoDB streams.
+Event-sourced consumers on ECS work as follows:
 
-Consumers can be deployed to [ECS](https://aws.amazon.com/ecs/) (v0) or [EKS](https://aws.amazon.com/eks/) (v1) backed by [Fargate](https://aws.amazon.com/fargate/) or [EC2](https://aws.amazon.com/ec2/) using [deploy configuration](#app-deploy-configuration) for the AWS target environment.
+- **DynamoDB and Kinesis streams** (a linked `celerity/datastore`, or `externalEvents` with `dbStream` or `dataStream`): an [Amazon EventBridge Pipe](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-pipes.html) reads the stream and writes its records to an SQS queue that the runtime polls.
+- **Bucket events** (a linked `celerity/bucket`, or `externalEvents` with `objectStorage`): the bucket sends its events to Amazon EventBridge, and an EventBridge rule routes them to an SQS queue that the runtime polls.
+
+In both cases, the runtime transforms each event into the standard [consumer event](/docs/framework/applications/consumer-events) format before it reaches your handlers.
+
+Consumers can be deployed to [ECS](https://aws.amazon.com/ecs/) or [EKS](https://aws.amazon.com/eks/) (see the [Amazon EKS design notes](/docs/framework/design-notes/amazon-eks)) backed by [Fargate](https://aws.amazon.com/fargate/) or [EC2](https://aws.amazon.com/ec2/) using [deploy configuration](#app-deploy-configuration) for the AWS target environment.
 
 #### ECS
 
@@ -742,11 +749,11 @@ Consumers can be deployed to [ECS](https://aws.amazon.com/ecs/) (v0) or [EKS](ht
 
 When a Consumer is first deployed to ECS, a new cluster is created for the application. A service is provisioned within the cluster to run the application.
 
-The service is deployed with an auto-scaling group that will scale the number of tasks running the consumer based on the CPU and memory usage of the tasks. The auto-scaling group will scale the desired task count with a minimum of 1 task and a maximmum of `N` tasks depending on the [app environment](docs/cli/app-deploy-configuration#structure).
+The service is deployed with an auto-scaling group that will scale the number of tasks running the consumer based on the CPU and memory usage of the tasks. The auto-scaling group will scale the desired task count with a minimum of 1 task and a maximmum of `N` tasks depending on the [app environment](/docs/cli/app-deploy-configuration#structure).
 
 The default maximum number of tasks is 3 for `development` app environments and 6 for `production` app environments. Deploy configuration can be used to override this behaviour.
 
-If backed by EC2, the auto-scaling group will scale the number instances based on CPU utilisation of the instances with a minimum of 1 instance and a maximum of `N` instances depending on the [app environment](docs/cli/app-deploy-configuration#structure).
+If backed by EC2, the auto-scaling group will scale the number instances based on CPU utilisation of the instances with a minimum of 1 instance and a maximum of `N` instances depending on the [app environment](/docs/cli/app-deploy-configuration#structure).
 
 The default maximum number of EC2 instances is 3 for `development` app environments and 6 for `production` app environments. Deploy configuration can be used to override this behaviour.
 
@@ -762,49 +769,6 @@ For a Fargate-backed cluster, in production app environments, the task housing t
 
 A sidecar [ADOT collector](https://aws-otel.github.io/docs/getting-started/collector) container is deployed with the application to collect traces and metrics for the application, this will take up a small portion of the memory and CPU allocated to the consumer. Traces are only collected when tracing is enabled for the handler that is processing messages.
  
-#### EKS
-
-🚀 **Planned for v1** - Deploying consumer applications to EKS is planned for v1, it may become available in a future v0 evolution.
-
-When a consumer application is first deployed to EKS, a new cluster is created for the application unless you specify an existing cluster to use in the deploy configuration.
-
-<Callout title="Warning" type="warning">
-When using an existing cluster, the cluster must be configured in a way that is compatible with the VPC annotations configured for the consumer as well as the target compute type.
-For example, a cluster without a Fargate profile can not be used to deploy a consumer application that is configured to use Fargate. Another example would be a cluster with a node group only associated with public subnets not being compatible with a consumer application with the `celerity.consumer.vpc.subnetType` annotation set to `private`.
-You also need to make sure there is enough memory and CPU allocated for node group instances to run the application in addition to other workloads running in the cluster.
-</Callout>
-
-<Callout title="Warning" type="warning">
-Running a Celerity application on EKS will often not be the most cost-effective way to run consumer applications that are not expected to use a lot of resources. All EKS clusters have a fixed cost of $74 per month for the control plane, in addition to the cost of the EC2 instances or Fargate tasks that are used to run the application along with the cost of data transfer and networking components. If you are looking for a cost-effective solution for low-load applications on AWS, consider using [ECS](#ecs) or switching to a [serverless deployment](#aws-serverless) instead.
-</Callout>
-
-The cluster is configured with a private endpoint for the Kubernetes API server by default, this can be overridden in the deploy configuration. (VPC links are required to access the Kubernetes API server with the default configuration)
-
-For an EKS cluster backed by EC2, a node group is configured with auto-scaling configuration to have a minimum size of 2 nodes and a maximum size of 6 nodes by default for production app environments. For development app environments, the minimum size of a node group is 1 with a maximum size of 3 by default. Auto-scaling is handled by the [Kubernetes Cluster Autoscaler](https://github.com/kubernetes/autoscaler#kubernetes-autoscaler). The instance type configured for node groups is determined by the CPU and memory requirements defined in the deploy configuration or derived from the handlers of the consumer application, if the requirements can not be derived, a default instance type will be selected. For production app environments, the default instance type will be `t3.medium` with 2 vCPUs and 4GB of memory. For development app environments, the default instance type will be `t3.small` with 2 vCPUs and 2GB of memory.
-
-For an EKS cluster backed by Fargate, a [Fargate profile](https://docs.aws.amazon.com/eks/latest/userguide/fargate-profile.html) is configured to run the consumer application.
-
-The [Kubernetes Horizontal Pod Autoscaler](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/) is used to scale the number of pods running the API based on CPU utilisation and average memory utilisation. In development app environments, the minimum number of pods is set to 1 and the maximum number of pods is set to 3 by default. In production app environments, the minimum number of pods is set to 2 and the maximum number of pods is set to 6 by default. The minimum and maximum number of pods can be overridden in the deploy configuration.
-
-Once the cluster is up and running, Kubernetes services are provisioned to run the application.
-
-When it comes to networking, EKS services need to be deployed to VPCs; if a VPC is defined in the blueprint and linked to the consumer application, it will be used, otherwise the default VPC for the account will be used.
-
-By default, 2 private subnets and 2 public subnets are provisioned for the associated VPC, the subnets are spread across 2 availability zones. For EC2-backed clusters, the EKS node group will be associated with all 4 subnets when `celerity.consumer.vpc.subnetType` is set to `public`; when `celerity.consumer.vpc.subnetType` is set to `private`, the node group will only be associated with the 2 private subnets. The orchestrator will take care of assigning one of the subnets defined for the node group.
-
-For Fargate-backed clusters, the Fargate profile will be associated with the private subnets due to the [limitations with Fargate profiles](https://docs.aws.amazon.com/eks/latest/userguide/fargate-profile.html). For Fargate, the consumer application will be deployed to one of the private subnets associated with the profile. 
-
-<Callout title="Warning" type="warning">
-`celerity.consumer.vpc.subnetType` has no effect for Fargate-based EKS deployments, the application will always be deployed to a private subnet.
-</Callout>
-
-If memory and CPU is not defined in the deploy configuration and can not be derived from the handlers, some defaults will be set.
-For an EC2-backed cluster, the containers that make up the service for the consumer application will be deployed with less than 50 percent of memory and 0.8 vCPUs. Less than half of the memory and CPU is allocated to a node that will host the containers to allow for smooth deployments of new versions of the consumer application, this is done by making sure there is enough memory and CPU available to the Kubernetes agents. The exact memory usage values for the defaults would be 1,792MB for production app environments and 870MB for development app environments.
-
-For a Fargate-backed cluster, in production app environments, the pod for the application will be deployed with 2GB of memory and 0.5 vCPUs. In development app environments, the pod for the application will be deployed with 1GB of memory and 0.5 vCPUs. Fargate has a [fixed set of CPU and memory configurations](https://docs.aws.amazon.com/eks/latest/userguide/fargate-pod-configuration.html) that can be used.
-
-A sidecar [ADOT collector](https://aws-otel.github.io/docs/getting-started/collector) container is deployed in the pod with the consumer application to collect traces and metrics for the application, this will take up a small portion of the memory and CPU allocated to the consumer. Traces are only collected when tracing is enabled for the consumer application.
-
 ### AWS Serverless
 
 ✅ **Available in v0**
@@ -813,159 +777,9 @@ In the AWS Serverless environment, consumer applications are deployed as SQS, Ki
 
 When the `sourceId` is a Celerity topic, an SQS Queue is created to subscribe to the topic to implement a reliable and scalable fan-out approach. The queue will be configured as the trigger for the handlers linked to from the consumer application.
 
-When a consumer defines `externalEvents`, each entry is wired as an event source mapping (or notification) for the handler's Lambda function: a `dbStream` maps to a DynamoDB Streams event source mapping (`dbStreamId` → `eventSourceArn`), a `dataStream` to a Kinesis event source mapping (`dataStreamId` → `eventSourceArn`), and an `objectStorage` source to an S3 event notification on the referenced bucket. Where supported, `batchSize`, `partialFailures` (→ `functionResponseTypes`) and `startFromBeginning` (→ `startingPosition = "TRIM_HORIZON"`) are applied to the mapping. The same event-source-mapping wiring applies when `sourceId` refers to an external Amazon SQS queue that is not defined in the blueprint.
+When a consumer defines `externalEvents`, each entry is wired as an event source mapping (or notification) for the handler's Lambda function: a `dbStream` maps to a DynamoDB Streams event source mapping (`dbStreamId` → `eventSourceArn`), a `dataStream` to a Kinesis event source mapping (`dataStreamId` → `eventSourceArn`), and an `objectStorage` source to an Amazon EventBridge rule that routes the bucket's events to the handler. EventBridge is used rather than an S3 notification configuration, because a bucket created outside the blueprint can not be given one safely; the bucket must have EventBridge notifications enabled. Where supported, `batchSize`, `partialFailures` (→ `functionResponseTypes`) and `startFromBeginning` (→ `startingPosition = "TRIM_HORIZON"`) are applied to the mapping. The same event-source-mapping wiring applies when `sourceId` refers to an external Amazon SQS queue that is not defined in the blueprint.
 
 When tracing is enabled, an [ADOT lambda layer](https://aws-otel.github.io/docs/getting-started/lambda) is bundled with and configured to instrument each handler to collect traces and metrics. Traces are only collected when tracing is enabled for the handlers that process messages.
-
-### Google Cloud
-
-🚀 **Planned for v1** - The Google Cloud deployment target is planned for v1, it may become available in a future v0 evolution.
-
-In the Google Cloud environment, consumer applications are deployed as a containerised version of the Celerity runtime.
-
-consumer applications can be deployed to [Cloud Run](https://cloud.google.com/run), as well as [Google Kubernetes Engine (GKE)](https://cloud.google.com/kubernetes-engine) in [Autopilot](https://cloud.google.com/kubernetes-engine/docs/concepts/autopilot-overview) or [Standard](https://cloud.google.com/kubernetes-engine/docs/how-to/creating-a-regional-cluster) mode using [deploy configuration](/docs/cli/app-deploy-configuration) for the Google Cloud target environment.
-
-#### Cloud Run
-
-Cloud Run is a relatively simple environment to deploy applications to, the consumer application is deployed as a containerised application.
-
-When the `sourceId` is a Celerity topic, a Pub/Sub subscription is created without the need for any intermediary infrastructure.
-For other event sources, an integration is set up to receive events from the source data store, bucket or queue and forward them to the consumer application via a Pub/Sub topic. The Celerity runtime will then receive messages from the Pub/Sub topic.
-
-For consumer applications, Cloud Run uses a push model where a [Pub/Sub push subscription](https://cloud.google.com/run/docs/tutorials/pubsub) is configured for a Cloud Run app. Due to this, the Celerity runtime will not be configured to poll a message source, a HTTP API will be set up instead to receive messages from the Pub/Sub push subscription.
-
-Autoscaling is configured with the use of Cloud Run annotations through `autoscaling.knative.dev/minScale` and `autoscaling.knative.dev/maxScale` [annotations](https://cloud.google.com/run/docs/reference/rest/v1/ObjectMeta). The knative autoscaler will scale the number of instances based on the number of requests and the CPU and memory usage of the instances. By default, for production app environments, the application will be configured to scale the number of instances with a minimum of 2 instances and a maximum of 5 instances. The default values for development app environments are a minimum of 1 instance and a maximum of 3 instances. Deploy configuration can be used to override this behaviour.
-
-For Cloud Run, the consumer application will not be associated with a VPC, defining custom VPCs for Cloud Run applications is not supported. Creating and linking a VPC to the consumer application will enable the `Internal` networking mode in the [network ingress settings](https://cloud.google.com/run/docs/securing/ingress). `celerity.consumer.vpc.subnetType` has no effect for Cloud Run deployments, the application will always be deployed to a network managed by Google Cloud. Setting `celerity.consumer.vpc.ingressType` to `private` will have the same affect as attaching a VPC to the application, making the run trigger endpoint private. Setting `celerity.consumer.vpc.ingressType` to `public` will have the same effect as not attaching a VPC to the consumer application, making the Cloud Run service public if an external application load balancer is configured to route traffic to the Cloud Run service. `public` is equivalent to the "Internal and Cloud Load Balancing" [ingress setting](https://cloud.google.com/run/docs/securing/ingress#settings).
-
-Memory and CPU resources allocated to the consumer application can be defined in the deploy configuration, when not defined, memory and CPU will be derived from the handlers configured for the application.
-If memory and CPU is not defined in the deploy configuration and can not be derived from the handlers, some defaults will be set. The Cloud Run service will be allocated a limit of 2GB of memory and 1 vCPU per instance in production app envirionments. For develompent app environments, the service will be allocated a limit of 1GB of memory and 0.5 vCPUs per instance.
-
-A sidecar [OpenTelemetry Collector](https://github.com/GoogleCloudPlatform/opentelemetry-cloud-run) container is deployed in the service with the consumer application to collect traces and metrics, this will take up a small portion of the memory and CPU allocated to the application. Traces will only be collected if tracing is enabled for the handlers that process messages.
-
-#### GKE
-
-In the GKE environment, the Celerity runtime will use a [pull subscription](https://cloud.google.com/pubsub/docs/pull) to poll a Pub/Sub topic for messages.
-For other event sources, an integration is set up to receive events from the source data store, bucket or queue and forward them to the consumer application via a Pub/Sub topic. The Celerity runtime will then pull messages from the Pub/Sub topic.
-
-When a consumer application is first deployed to GKE, a new cluster is created for the application unless you specify an existing cluster to use in the deploy configuration.
-
-<Callout title="Using existing clusters" type="warning">
-When using an existing cluster, the cluster must be configured in a way that is compatible with the VPC annotations configured for the application as well as the target compute type.
-</Callout>
-
-<Callout title="Cost of running on GKE" type="warning">
-Running a Celerity application on GKE will often not be the most cost-effective option for APIs with low traffic or applications that are not expected to use a lot of resources. All GKE clusters have a fixed cost of around $72 per month for cluster management (control plane etc.), in addition to the cost of the nodes (VMs) that are used to run the application pods along with cost of data transfer and networking components.
-If you are looking for a cost-effective solution for low-load applications on Google Cloud, consider using [Cloud Run](#cloud-run) or switching to a [serverless deployment](#google-cloud-serverless) instead.
-</Callout>
-
-When in standard mode, for production app environments, the cluster will be regional with 2 zones for better availability guarantees. A node pool is created with autoscaling enabled, by default, the pool will have a minimum of 1 node and a maximum of 3 nodes per zone. As the cluster has 2 zones, this will be a minimum of 2 nodes and a maximum of 6 nodes overall. The [cluster autoscaler](https://cloud.google.com/kubernetes-engine/docs/how-to/cluster-autoscaler) is used to manage scaling and choosing the appropriate instance type to use given the requirements of the consumer application service. For development app environments, the cluster will be regional with 1 zone. The node pool will have a minimum of 1 node and a maximum of 3 nodes in the single zone. The minimum and maximum number of nodes can be overridden in the deploy configuration.
-
-For standard mode, the machine type configured for node pools is determined by the CPU and memory requirements defined in the deploy configuration or derived from the handlers of the consumer aplication, if the requirements can not be derived, a default machine type will be selected. For production app environments, the default machine type will be `n2-highcpu-4` with 4 vCPUs and 4GB of memory. For development app environments, the default machine type will be `n1-highcpu-2` with 2 vCPUs  and 2GB of memory. The machine type for node pools can be overridden in the deploy configuration.
-
-When in autopilot mode, Google manages scaling, security and node pools. Based on memory and CPU limits applied at the pod-level, appropriate node instance types will be selected and will be scaled automatically. There is no manual autoscaling configuration when running in autopilot mode, GKE Autopilot is priced per pod request rather than provisioned infrastructure, depending on the nature of your workloads, it could be both a cost-effective and convenient way to run your applications. [Read more about autopilot mode pricing](https://cloud.google.com/kubernetes-engine/pricing#autopilot_mode).
-
-In standard mode, the [Kubernetes Horizontal Pod Autoscaler](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/) is used to scale the number of pods running the consumer application based on CPU utilisation and average memory utilisation. In development app environments, the minimum number of pods is set to 1 and the maximum number of pods is set to 3 by default. In production app environments, the minimum number of pods is set to 2 and the maximum number of pods is set to 6 by default. The minimum and maximum number of pods can be overridden in the deploy configuration.
-
-When it comes to networking, a GKE cluster is deployed as a [private cluster](https://cloud.google.com/kubernetes-engine/docs/concepts/private-cluster-concept), nodes that the pods for the application run on only use internal IP addresses, isolating them from the public internet. The Control plane has both internal and external endpoints, the external endpoint can be disabled from the Google Cloud/Kubernetes side.
-
-<Callout title="Warning" type="warning">
-`celerity.consumer.vpc.subnetType` has no effect for GKE clusters, the application will always be deployed to a private network.
-</Callout>
-
-If memory and CPU is not defined in the deploy configuration and can not be derived from the handlers, some defaults will be set. Limits of 1,792MB of memory and 1.6 vCPUs will be set for the pods that run the application in production app environments. For development app environments, the pods will be deployed with 870MB of memory and 0.8 vCPUs.
-
-The [OpenTelemetry Operator](https://cloud.google.com/blog/topics/developers-practitioners/easy-telemetry-instrumentation-gke-opentelemetry-operator/) is used to configure a sidecar collector container for the application to collect traces and metrics. Traces will only be collected if tracing is enabled for the handlers that process messages.
-
-### Google Cloud Serverless
-
-🚀 **Planned for v1** - The Google Cloud Serverless deployment target is planned for v1, it may become available in a future v0 evolution.
-
-In the Google Cloud Serverless environment, consumer applications are deployed as Google Cloud Functions that are triggered by a Pub/Sub topic.
-
-When the `sourceId` is a Celerity topic, a Pub/Sub subscription is created without the need for any intermediary infrastructure.
-For other event sources, direct triggers are set up for the consumer handlers for the configured data store, storage bucket or queue event source.
-
-When tracing is enabled, the built-in Google Cloud metrics and tracing offerings will be used to collect traces and metrics for the handlers. Traces and metrics can be collected in to tools like Grafana with plugins that use Google Cloud Trace as a data source. You can export logs and metrics to other tools like Grafana with plugins that use Google Cloud Logging and Monitoring as a data source.
-
-### Azure
-
-🚀 **Planned for v1** - The Azure deployment target is planned for v1, it may become available in a future v0 evolution.
-
-In the Azure environment, consumer applications are deployed as a containerised version of the Celerity runtime.
-
-Consumer applications can be deployed to [Azure Container Apps](https://azure.microsoft.com/en-us/products/container-apps/) or [Azure Kubernetes Service (AKS)](https://azure.microsoft.com/en-us/products/kubernetes-service) using [deploy configuration](/docs/cli/app-deploy-configuration) for the Azure target environment.
-
-#### Container Apps
-
-Container Apps is a relatively simple environment to deploy applications to, the consumer application is deployed as an [event-driven job](https://learn.microsoft.com/en-us/azure/container-apps/tutorial-event-driven-jobs).
-
-When the `sourceId` is a Celerity topic, an Azure Service Bus Queue is created to subscribe to the topic to implement a reliable and scalable fan-out approach. The Azure Container Apps job environment is then configured to listen to the Service Bus Queue for messages.
-For other event sources, an integration is set up to receive events from the source data store, bucket or queue and forward them to the consumer application via a Service Bus Queue.
-
-Autoscaling is determined based on the number of messages received in the queue. By default, the [scaling rules](https://learn.microsoft.com/en-us/azure/container-apps/jobs?tabs=azure-cli#event-driven-jobs) are set to scale the number of instances with a minimum of 0 executions and a maximum of 10 executions in production app environments. For development app environments, the default configuration is set to scale from 0 to 5 executions. [Deploy configuration](#app-deploy-configuration) can be used to override this behaviour.
-
-Container Apps will not be associated with a private network by default, a VNet is automatically generated for you and generated VNets are publicly accessible over the internet. [Read about networking for Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/networking?tabs=workload-profiles-env%2Cazure-cli). When you define a VPC and link it to the consumer application, a custom VNet will be provisioned and the consumer application will be deployed to either a private or public subnet based on the `celerity.consumer.vpc.subnetType` annotation, defaulting to a public subnet if not specified. As consumer applications are triggered by the the Container Apps Jobs service, availability guarantees for a consumer application relies on the Azure Container Apps platform.
-
-Memory and CPU resources allocated to the application can be defined in the deploy configuration, when not defined, memory and CPU will be derived from the handlers configured for the application. If memory and CPU is not defined in the deploy configuration and can not be derived from the handlers, some defaults will be set. For production app environments, the Container App job will be allocated a limit of 2GB of memory and 1 vCPU per instance in the consumption plan, [see allocation requirements](https://learn.microsoft.com/en-us/azure/container-apps/containers#allocations). For development app environments, the Container App job will be allocated a limit of 1GB of memory and 0.5 vCPUs per instance in the consumption plan.
-
-The [OpenTelemetry Data Agent](https://learn.microsoft.com/en-us/azure/container-apps/opentelemetry-agents?tabs=arm) is used to collect traces and metrics for the application. Traces will only be collected if tracing is enabled for the handlers that process messages.
-
-<Callout title="Warning" type="warning">
-When deploying to the Azure environment with Container Apps, consumer applications can **not** be combined into a single application with an API. To utilise the [Azure Container Apps jobs](https://learn.microsoft.com/en-us/azure/container-apps/tutorial-event-driven-jobs) environment to do the heavy lifting when it comes to scaling and launching jobs, consumer applications must be background jobs that are not accessible from the public internet and only run when triggered by a message in the queue.
-</Callout>
-
-#### AKS
-
-In the AKS environment, the Celerity runtime will poll for messages and trigger handlers in response to messages from a queue.
-
-When a consumer application is first deployed to AKS, a new cluster is created for the application unless you specify an existing cluster to use in the deploy configuration.
-
-<Callout title="Using existing clusters" type="warning">
-When using an existing cluster, it must be configured in a way that is compatible with the VPC annotations configured for the application as well as the target compute type.
-</Callout>
-
-<Callout title="Cost of running on AKS" type="warning">
-Running a Celerity application on AKS will often not be the most cost-effective option for consumer applications that are not expected to use a lot of resources. The default configuration uses instances that meet the minimum requirements to run Kubernetes in AKS that will cost hundreds of US dollars a month to run.
-If you are looking for a cost-effective solution for low-load applications on Azure, consider using [Azure Container Apps](#container-apps) instead.
-</Callout>
-
-When the `sourceId` is a Celerity topic, an Azure Service Bus Queue is created to subscribe to the topic to implement a reliable and scalable fan-out approach. The Celerity runtime is configured to listen for messages from the Service Bus Queue for messages.
-For other event sources, an integration is set up to receive events from the source data store, bucket or queue and forward them to the consumer application via a Service Bus Queue. The Celerity runtime will then listen for messages from the Service Bus Queue.
-
-The cluster is created across 2 availability zones for better availability guarantees. Best effort zone balancing is used with [Azure VM Scale Sets](https://learn.microsoft.com/en-us/azure/virtual-machine-scale-sets/virtual-machine-scale-sets-use-availability-zones?tabs=portal-2#zone-balancing). 2 separate node pools will be configured for the cluster, 1 for the Kubernetes system components and 1 for your application. When using an existing cluster, a new node pool will be created specifically for this application.
-
-The cluster is configured with an [autoscaler](https://learn.microsoft.com/en-us/azure/aks/cluster-autoscaler?tabs=azure-cli) for each node pool. For production app environments, by default, the autoscaler for the application node pool will be configured with a minimum of 3 nodes and a maximum of 6 nodes distributed across availability zones as per Azure's zone balancing. For development app environments, the autoscaler for the application node pool will be configured with a minimum of 1 node and a maximum of 4 nodes by default.
-
-The autoscaler for the system node pool will be configured with a minimum of 2 nodes and a maximum of 3 nodes for production app environments. For development app environments, the autoscaler for the system node pool will be configured with a minimum of 1 node and a maximum of 2 nodes by default.
-
-For both production and development app environments, the default node size for the system node pool is `Standard_D4d_v5` with 4 vCPUs and 16GB of memory. This size has been chosen because of the [minimum requirements for system Node Pools](https://learn.microsoft.com/en-us/azure/aks/use-system-pools?tabs=azure-cli#system-and-user-node-pools).
-For the application node pool, the default node size differs based on the app environment. For production app environments, the default node size is `Standard_D4ls_v6` with 4 vCPUs and 8GB of memory. For development app environments, the default node size is `Standard_D2ls_v6` with 2 vCPUs and 4GB of memory.
-If the CPU or memory requirements of the application defined in the app blueprint cause the default node size to not be able to comfortably run 2 instances of the consumer application, a larger node size will be selected.
-Min and max node count along with the node size for both system and application node pools can be overridden in the deploy configuration.
-
-The [Kubernetes Horizontal Pod Autoscaler](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/) is used to scale the number of pods running the application based on CPU utilisation and average memory utilisation. In development app environments, the minimum number of pods is set to 1 and the maximum number of pods is set to 6 by default. In production app environments, the minimum number of pods is set to 2 and the maximum number of pods is set to 12 by default. The minimum and maximum number of pods can be overridden in the deploy configuration.
-
-When it comes to networking, the application will be deployed with the overlay network model in a public network as per the default AKS access mode. [Read about private and public clusters for AKS](https://techcommunity.microsoft.com/t5/core-infrastructure-and-security/public-and-private-aks-clusters-demystified/ba-p/3716838).
-When you define a VPC and link it to the application, it will be deployed as a private cluster using the VNET integration feature of AKS where the control plane will not be made available through a public endpoint. The `celerity.consumer.vpc.subnetType` annotation has **no** effect for AKS deployments as the networking model for Azure with it's managed Kubernetes offering is different from other cloud providers and all services running on a cluster are private by default.
-
-Memory and CPU resources allocated to the consumer pod can be defined in the deploy configuration, if not specified, the consumer will derive memory and CPU from handlers configured for the application. If memory and CPU is not defined in the deploy configuration and can not be derived from the handlers, some defaults will be set. For production app environments, the pod that runs the consumer will be allocated a limit of 1,792MB of memory and 0.8 vCPUs. For development app environments, the pod that runs the consumer application will be allocated a limit of 870MB of memory and 0.4 vCPUs.
-
-The [OpenTelemetry Operator](https://opentelemetry.io/docs/kubernetes/operator/) is used to configure a sidecar collector container for the consumer application to collect traces and metrics. Traces will only be collected if tracing is enabled for the handlers that process messages.
-
-### Azure Serverless
-
-🚀 **Planned for v1** - The Azure Serverless deployment target is planned for v1, it may become available in a future v0 evolution.
-
-In the Azure Serverless environment, Azure Functions are deployed for the handlers which are triggered by a queue.
-
-When the `sourceId` is a Celerity topic, an Azure Service Bus Queue is created to subscribe to the topic to implement a reliable and scalable fan-out approach. The Azure Service Bus Queue will then be configured as a [trigger](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-service-bus-trigger?tabs=python-v2%2Cisolated-process%2Cnodejs-v4%2Cextensionv5&pivots=programming-language-csharp) for the deployed Azure Function(s).
-For other event sources such as data sources or blob storage containers, either a direct trigger is set up for the consumer handlers or an integration with Service Bus is configured to be able to trigger the consumer application functions through Service Bus.
-
-When it comes metrics and tracing for the Azure Functions that process messages, traces and metrics go to Application Insights by default, from which you can export logs, traces and metrics to other tools like Grafana with plugins that use Azure Monitor as a data source.
-[OpenTelemetry for Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/opentelemetry-howto?tabs=otlp-export&pivots=programming-language-csharp) is also supported for some languages, you can use the deploy configuration to enable OpenTelemetry for Azure Functions.
-
-Consumers can be deployed to Azure Functions with Azure Service Bus Queue triggers using [deploy configuration](docs/cli/app-deploy-configuration) for the Azure Serverless target environment.
 
 ## Configuration Mappings
 
@@ -1032,7 +846,6 @@ For Google Cloud Pub/Sub, the DLQ is implemented as a dead letter topic that is 
         </tr>
     </tbody>
 </table>
-
 
 ### Serverless Database Streams
 
@@ -1114,81 +927,13 @@ The following is a table of data stream configuration fields and how they map to
 
 ## App Deploy Configuration
 
-Configuration specific to a target environment can be defined for `celerity/consumer` resources in the [app deploy configuration](docs/cli/app-deploy-configuration) file.
+Configuration specific to a target environment can be defined for `celerity/consumer` resources in the [app deploy configuration](/docs/cli/app-deploy-configuration) file.
 
 This section lists the configuration options that can be set in the `deployTarget.config` object in the app deploy configuration file.
 
 ### Compute Configuration
 
-Compute configuration that can be used for the `celerity/api`, `celerity/consumer`, `celerity/schedule` and the `celerity/workflow` resource types is documented [here](/docs/framework/applications/compute-configuration).
-
-### Azure Configuration Options
-
-🚀 **Planned for v1** - The Azure configuration options are planned for v1, it may become available in a future v0 evolution.
-
-#### azure.consumer.containerApps.minExecutions
-
-The minimum number of executions for the consumer application when deployed to Azure Container Apps. This is used to determine the minimum number of tasks that will be running the consumer application.
-
-This is used when the target environment is `azure` and [`azure.compute.containerService`](/docs/framework/applications/compute-configuration#azurecomputecontainerservice) is set to `containerApps`.
-
-**Type**
-
-number
-
-**Deploy Targets**
-
-`azure`
-
-**Default Value**
-
-The default value is `0` for both production and development app environments.
-
-**Example**
-
-```json
-{
-  "deployTarget": {
-    "name": "azure",
-    "appEnv": "production",
-    "config": {
-      "azure.consumer.containerApps.minExecutions": 2
-    }
-  }
-}
-```
-
-#### azure.consumer.containerApps.maxExecutions
-
-The maximum number of executions for the consumer application when deployed to Azure Container Apps. This is used to determine the maximum number of tasks that will be running the consumer application.
-
-This is used when the target environment is `azure` and [`azure.compute.containerService`](/docs/framework/applications/compute-configuration#azurecomputecontainerservice) is set to `containerApps`.
-
-**Type**
-
-number
-
-**Deploy Targets**
-
-`azure`
-
-**Default Value**
-
-The default value is `10` for production app environments and `5` for development app environments.
-
-**Example**
-
-```json
-{
-  "deployTarget": {
-    "name": "azure",
-    "appEnv": "production",
-    "config": {
-      "azure.consumer.containerApps.maxExecutions": 10
-    }
-  }
-}
-```
+Compute configuration that can be used for the `celerity/api`, `celerity/consumer` and `celerity/schedule` resource types is documented [here](/docs/framework/applications/compute-configuration). Options for envisioned target environments are in the [target design notes](/docs/framework/design-notes#target-environments).
 
 [^1]: Examples of Serverless event-driven flows include [Amazon SQS Queues triggerring AWS Lambda Functions](https://docs.aws.amazon.com/lambda/latest/dg/with-sqs.html), [Google Cloud Pub/Sub triggering Google Cloud Functions](https://cloud.google.com/functions/docs/calling/pubsub), and [Azure Queue Storage triggering Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-storage-queue-trigger?tabs=python-v2%2Cisolated-process%2Cnodejs-v4%2Cextensionv5&pivots=programming-language-typescript).
 [^2]: Examples of Serverless stream flows include [Amazon DynamoDB Streams and AWS Lambda](https://docs.aws.amazon.com/lambda/latest/dg/with-ddb.html), [Google Cloud Firestore triggering Google Cloud Functions](https://cloud.google.com/functions/docs/calling/cloud-firestore) and [Azure Cosmos DB Streams triggering Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-cosmosdb?toc=%2Fazure%2Fcosmos-db%2Ftoc.json&bc=%2Fazure%2Fcosmos-db%2Fbreadcrumb%2Ftoc.json&tabs=csharp).

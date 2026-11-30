@@ -3,25 +3,48 @@ title: Architectures
 description: An overview of backend architectures supported by Celerity
 ---
 
-Celerity supports a range of architectures for building multi-cloud applications that can run in multiple environments[^1].
+Celerity supports a range of backend architectures that can run in multiple environments[^1] without changes to your application code.
 
-This includes applications that provide HTTP APIs, WebSocket APIs, pub/sub message handling, queue message handling, workflows, scheduled event triggers and responding to cloud service events.
+This includes applications that provide HTTP APIs and WebSocket APIs, handle pub/sub and queue messages, run on a schedule and respond to cloud service events. Alongside these, you define the infrastructure your application depends on, such as databases, caches, queues, storage and network resources.
 
-You can also define core infrastructure resources including databases, storage, queues, pub/sub, secret/configuration stores and network resources for your application.
+This page describes how the resource types in a blueprint come together as deployed applications. The details of each resource type, and how it is deployed to each target environment, are on the resource type pages, linked from each section below.
+
+Every architecture runs in local development and can be deployed to two AWS target environments, and you can switch between them without changing your handlers:
+
+- **Local development**: handlers are hosted in the Celerity runtime in Docker, with local equivalents of the infrastructure. See [running an application locally](/docs/cli/developing-applications#2-run-it-locally).
+- **AWS Serverless** (`aws-serverless`): handlers run as AWS Lambda functions, triggered by Amazon API Gateway, SQS, EventBridge and other AWS event sources.
+- **AWS** (`aws`): handlers are hosted in the Celerity runtime, running as an Amazon ECS service on Fargate or EC2. The runtime sets up the server or polling loops that FaaS[^2] platforms would otherwise provide.
+
+Other target environments are part of the [vision](/docs/framework/versions#the-vision---where-celerity-could-go) and are described in the [design notes](/docs/framework/design-notes#target-environments).
 
 ## HTTP APIs
 
+An HTTP API is a [`celerity/api`](/docs/framework/applications/resources/celerity-api) resource with the HTTP protocol, linked to the [`celerity/handler`](/docs/framework/applications/resources/celerity-handler) resources that serve its routes. Auth guards and CORS are defined once on the API and apply to every route.
+
+- **AWS Serverless**: the API is deployed as an Amazon API Gateway API, with each handler deployed as an AWS Lambda function. JWT auth guards become API Gateway authorisers, and custom auth guards become Lambda authorisers.
+- **AWS**: the API is deployed as a single ECS service running the Celerity runtime with all of the API's handlers, behind an application load balancer. The runtime takes care of routing, authentication, authorisation and CORS.
+
 ## WebSocket APIs
+
+A WebSocket API is a `celerity/api` resource with the WebSocket protocol, with handlers linked to its routes. An API can serve both the HTTP and WebSocket protocols: on AWS this is a single runtime server handling both, and on AWS Serverless it usually maps to separate API Gateway APIs.
+
+- **AWS Serverless**: the API is deployed as an Amazon API Gateway WebSocket API, with each route handler deployed as an AWS Lambda function.
+- **AWS**: the API is deployed as an ECS service running the Celerity runtime as a cluster of WebSocket servers. A client can connect to any node, and messages for a connection on another node are routed through Redis pub/sub. See [Scalable WebSockets](/docs/framework/runtime/scalable-websockets).
+
+Clients can connect with the WebSocket client SDK, a TypeScript package for browsers and Node.js that implements the [WebSocket Runtime Protocol](/docs/framework/runtime/websocket-runtime-protocol) and also works with API Gateway WebSocket APIs. See [`celerity/api`](/docs/framework/applications/resources/celerity-api#websocket-auth-strategy) for how WebSocket connections are authenticated.
 
 ## Events - Pub/Sub & Queues
 
-Pub/Sub and Queue events are messages that can be polled from a message broker or queue service that has been created outside of a blueprint.
+Pub/sub and queue events are messages from a queue, topic or stream. The source can be a [`celerity/queue`](/docs/framework/applications/resources/celerity-queue) linked in the blueprint, a [`celerity/topic`](/docs/framework/applications/resources/celerity-topic) defined in a producer application's blueprint and referenced by its outputs, or a queue or stream created outside of Celerity.
 
-External Pub/Sub and Queue triggers are configured as a part of the `celerity/consumer` resource type.
+They are handled by a [`celerity/consumer`](/docs/framework/applications/resources/celerity-consumer) resource, with `celerity/handler` resources linked to it.
+
+- **AWS Serverless**: the source is configured as an event source mapping (SQS, Kinesis or DynamoDB Streams) for the handlers' Lambda functions. When the source is a topic, an SQS queue is subscribed to the topic for reliable fan-out.
+- **AWS**: the consumer is deployed as an ECS service running the Celerity runtime, which polls an SQS queue and calls the handlers. Kinesis and DynamoDB stream sources are bridged to an SQS queue by an Amazon EventBridge Pipe.
 
 ### Multiple Consumers in Celerity Runtime (External Sources)
 
-Multiple `celerity/consumer` resources can be defined in a single blueprint to handle messages from different sources that are created outside of a blueprint. To group multiple consumers into the same application you can use the `celerity.app` label to group them together in the same application. This is especially useful when deploying to a containerised or custom server environment as it allows you to deploy multiple consumers as a part of a single deployed application; in this scenario, a consumer polling loop for each message source will run in separate tasks across multiple threads.
+Multiple `celerity/consumer` resources can be defined in a single blueprint to handle messages from different sources that are created outside of a blueprint. To group multiple consumers into the same application you can use the `celerity.app` annotation. This is especially useful when deploying to the `aws` target environment, as it allows you to deploy multiple consumers as a part of a single deployed application; in this scenario, a consumer polling loop for each message source will run in separate tasks across multiple threads.
 
 <Callout title="Warning" type="warning">
 You should limit the amount of consumers defined in a single blueprint to avoid overloading the runtime with too many polling loops. If you need to handle a large number of message sources, consider breaking them up into separate applications.
@@ -127,71 +150,67 @@ resources:
 
 ## Events - Schedule
 
-Scheduled events are events that are generated by a scheduler such as a cron job or a cloud service that provides scheduled event triggers.
+Scheduled events are generated by a scheduler such as a cron job or a cloud service that provides scheduled event triggers.
 
-Scheduled triggers are configured as a part of the `celerity/schedule` resource type.
+Scheduled triggers are configured as a part of the [`celerity/schedule`](/docs/framework/applications/resources/celerity-schedule) resource type.
 `celerity/handler` resources can then be linked to the schedule resource to handle the scheduled events.
 
-When a Celerity application is deployed to FaaS[^2] environments, the scheduled triggers are configured as you would expect for the specific cloud provider. (e.g. AWS EventBridge, Google Cloud Scheduler and Azure Event Grid)
-
-When a Celerity application is deployed to containerised environments, the Celerity runtime hooks up scheduled triggers to a queue or message broker that is then polled by the runtime.
+- **AWS Serverless**: an Amazon EventBridge rule triggers the handlers' Lambda functions on the schedule.
+- **AWS**: an Amazon EventBridge rule sends a message to an SQS queue on the schedule, and the Celerity runtime, running as an ECS service, polls the queue and calls the handlers.
 
 ### Multiple Schedules in Celerity Runtime
 
-Multiple `celerity/schedule` resources can be defined in a single blueprint to run different tasks on different schedules. When deployed to a containerised or custom server environment, each schedule trigger (From a cloud scheduler) will be hooked up to send trigger messages to a single queue that is polled by the runtime.
-For this reason, all schedules in a single blueprint will be combined into a single deployed application.
-
+Multiple `celerity/schedule` resources can be defined in a single blueprint to run different tasks on different schedules. When deployed to the `aws` target environment, all schedules in a single blueprint are combined into a single deployed application, with the runtime polling for the trigger messages of every schedule.
 
 ## Events - Cloud Service Events
 
-Cloud service events are events that are generated by cloud services such as object storage, databases, and other services. These events can be used to trigger handlers in your application.
+Cloud service events are generated by cloud services such as object storage, databases, and other services. These events can be used to trigger handlers in your application.
 
-These events are configured as part of the `celerity/handler` resource type directly and do not require a separate resource type (e.g. `celerity/consumer` for queue message handling).
+They are handled by a [`celerity/consumer`](/docs/framework/applications/resources/celerity-consumer), with `celerity/handler` resources linked to it. The consumer is either linked from a [`celerity/bucket`](/docs/framework/applications/resources/celerity-bucket) or [`celerity/datastore`](/docs/framework/applications/resources/celerity-datastore) in the blueprint, or configured with [`externalEvents`](/docs/framework/applications/resources/celerity-consumer#externalevents) for resources created outside of it. The runtime transforms each cloud-specific payload into a standard format, see [Consumer Events](/docs/framework/applications/consumer-events).
 
-When a Celerity application is deployed to FaaS[^2] environments, the event triggers are configured as you would expect for the specific cloud provider.
-
-When a Celerity application is deployed to containerised environments, the Celerity runtime hooks up Cloud Service event triggers to a queue or message broker that is then polled by the runtime. For a subset of supported stream services[^3], the runtime will act as a direct consumer of the stream.
-
-## Workflows
+- **AWS Serverless**: event sources such as Amazon S3 bucket notifications and DynamoDB streams trigger the handlers' Lambda functions directly.
+- **AWS**: every event reaches the Celerity runtime, running as an ECS service, through an SQS queue that it polls. Bucket events are routed to the queue by an Amazon EventBridge rule, and DynamoDB and Kinesis stream records by an Amazon EventBridge Pipe.
 
 ## Combining Architectures
 
-When defining multiple application resource types in a single blueprint, by default, they will be combined into a single application. In target environments that deploy containerised applications, these will be combined into a single application and combine infrastructure and configuration laid out in the "Target Environments" section of each resource type.
+When a blueprint defines multiple application resource types, they are combined into a single application by default. The application resource types that can be combined are `celerity/api`, `celerity/consumer` and `celerity/schedule`, and you can group them explicitly with the `celerity.app` annotation. Only one API can be part of a single application.
 
-Application resource types that can be combined are `celerity/api`, `celerity/consumer` and `celerity/schedule`. Application resource types are also derived from links between infrastructure resources and handlers; for example, a `celerity/bucket` resource linked to a `celerity/handler` resource will in practise produce an application that listens for events from the bucket and triggers the handler.
+Applications are also derived from links between infrastructure resources and consumers. For example, a `celerity/bucket` linked to a `celerity/consumer` produces an application that listens for events from the bucket and calls the consumer's handlers.
 
-Depending on the target environment, event-driven and API applications may have to be deployed to
-separate applications.
-For example, in Azure Container Apps, event-driven applications are deployed as [Jobs](https://learn.microsoft.com/en-us/azure/container-apps/jobs?tabs=azure-cli), while API applications are deployed as [Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/overview) to fully utilise the Azure Container Apps platform.
+What a combined application becomes depends on the target environment:
 
-<Callout title="About Workflow resource types" type="warning">
-The `celerity/workflow` resource type can **not** be combined with other application resource types.
-A workflow will always be deployed separately.
+- **AWS**: the API, consumers and schedules are deployed as a single ECS service running the Celerity runtime, which serves the API and runs a polling loop for each event source. The infrastructure and configuration for each resource type are described in the "Target Environments" section of its resource type page.
+- **AWS Serverless**: each handler is deployed as its own AWS Lambda function, wired to its trigger. Combining resource types still matters for application-wide links, such as a `celerity/config` linked to one of them applying to all of their handlers.
+
+<Callout title="About Workflow resource types" type="info">
+🧭 **Vision** - In the [current design](/docs/framework/design-notes/celerity-workflow) for workflows, which are not available yet, a workflow runs in its own workflow runtime service, so it is not expected to be combined with other application resource types.
 </Callout>
 
 ## Infrastructure Components
 
-### Secret & Configuration Stores
+Infrastructure resource types define the services your application depends on. You connect most of them to your application by linking handlers (or whole applications) to them. A link gives the handler the permissions it needs, and the configuration to reach the resource, such as a queue URL, a table name or connection details. That configuration is provided as environment variables, or through a [`celerity/config`](/docs/framework/applications/resources/celerity-config) secret store when one is linked. The Celerity SDKs read it for you, so handler code does not depend on how a resource was deployed. Networking works the other way round: a `celerity/vpc` links to the applications and handlers that run inside it, and databases and caches are placed in it.
 
-### SQL Databases
+| Component | Resource type | AWS service |
+|---|---|---|
+| Secret and configuration stores | [`celerity/config`](/docs/framework/applications/resources/celerity-config) | AWS Secrets Manager, or SSM Parameter Store when the store has plaintext values |
+| SQL databases | [`celerity/sqlDatabase`](/docs/framework/applications/resources/celerity-sql-database) | Amazon RDS or Aurora Serverless v2 for PostgreSQL |
+| NoSQL data stores | [`celerity/datastore`](/docs/framework/applications/resources/celerity-datastore) | Amazon DynamoDB |
+| Caches | [`celerity/cache`](/docs/framework/applications/resources/celerity-cache) | Amazon ElastiCache for Redis |
+| Pub/sub | [`celerity/topic`](/docs/framework/applications/resources/celerity-topic) | Amazon SNS |
+| Queues | [`celerity/queue`](/docs/framework/applications/resources/celerity-queue) | Amazon SQS |
+| Object storage | [`celerity/bucket`](/docs/framework/applications/resources/celerity-bucket) | Amazon S3 |
+| Networking | [`celerity/vpc`](/docs/framework/applications/resources/celerity-vpc) | Amazon VPC, with VPC endpoints for other AWS services |
 
-### Data Stores (NoSQL)
+SQL databases and NoSQL data stores come with built-in schema management. See [SQL Database Schema Management](/docs/framework/applications/sql-database-schema-management) and [NoSQL Datastore Schema Management](/docs/framework/applications/nosql-datastore-schema-management).
 
-### Caches
-
-### Pub/Sub
-
-### Queues
-
-### Networking
+In local development, these resource types run on local emulators or open source equivalents in Docker, such as Valkey, MinIO, PostgreSQL and DynamoDB Local, so the same blueprint and handlers work on a developer or CI machine. VPCs are not provisioned locally.
 
 ## About "Serverless" Environments
 
 The term "Serverless" is used frequently in describing the behaviour of target environments.
 In the context of Celerity deployments, "Serverless" refers to environments using FaaS[^2] platforms and the components that integrate with them.
 
-In normal circumstances, a lot of the containerised environments such as ECS or EKS backed by Fargate, Azure Container Apps and Google Cloud Run are also considered "Serverless" in that they remove the need to manage the VMs used to run the containers. _This is **not** what is meant by "Serverless" in the context of Celerity deployments._
+Container services such as Amazon ECS on Fargate are often also called "serverless", in that they remove the need to manage the VMs that run the containers. _This is **not** what is meant by "Serverless" in the context of Celerity deployments._ Running the Celerity runtime on Fargate is part of the `aws` target environment, chosen with [compute configuration](/docs/framework/applications/compute-configuration).
 
-[^1]: Environments in this context covers Function-as-a-service offerings such as AWS Lambda, Google Cloud Functions, and Azure Functions, as well as containerised environments such as Kubernetes, Docker, and the container orchestration platforms that use these technologies such as Amazon ECS, Google Kubernetes Engine, and Azure Kubernetes Service.
-[^2]: Function-as-a-Service such as AWS Lambda, Google Cloud Functions, and Azure Functions.
-[^3]: Supported stream services include Amazon Kinesis and Azure Event Hubs.
+[^1]: Environments in this context are AWS Lambda, Amazon ECS on Fargate or EC2, and local development with Docker. Other cloud providers and Kubernetes are part of the [vision](/docs/framework/versions#the-vision---where-celerity-could-go), see the [design notes](/docs/framework/design-notes#target-environments).
+[^2]: Function-as-a-Service such as AWS Lambda.

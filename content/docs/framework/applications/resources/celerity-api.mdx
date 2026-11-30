@@ -7,16 +7,9 @@ description: The Celerity API resource type is used to define an HTTP API or a W
 **`celerity/api`**
 
 **Spec Version:** `v2026-02-27-draft`  
-**Ecosystem Compatibility:** v0 (Current) / v1 (Preview)
+**Ecosystem Compatibility:** [v0 (Current) / Vision](/docs/framework/versions)
 
 **blueprint transform:** `celerity-2026-02-27-draft`
-
-<Callout title="Ecosystem Compatibility" type="info">
-- **v0 (Current)**: AWS only, supporting AWS API Gateway and Lambda deployments along with containerised deployments to Amazon ECS.
-- **v1 (Preview)**: Multi-cloud with support for deployment as containerised applications as well as FaaS deployments. Adds Amazon EKS for the AWS deployment target.
-
-Read more about Celerity versions [here](/docs/framework/versions).
-</Callout>
 
 The `celerity/api` resource type is used to define an HTTP API or a WebSocket API.
 
@@ -25,26 +18,40 @@ An API can be deployed to different target environments such as a Serverless API
 Containerised environments and custom servers use the Celerity runtime for the language of choice to be deployed to handle incoming requests and route them to your [application handlers](/docs/framework/applications/resources/celerity-handler).
 The [Bluelink deploy engine](https://bluelink.dev/docs/bluelink/overview) and platforms built on top of it will take care of this for the supported target environments (e.g. Amazon ECS).
 
+## Availability
+
+This page is the full specification for `celerity/api`. The table shows which parts of it work today on each target environment.
+
+Target environments fall into two groups:
+
+- **Containerised targets** run your handlers in the Celerity runtime: local development, Amazon ECS (on Fargate or EC2), Amazon EKS, Google Cloud Run, GKE, Azure Container Apps and AKS.
+- **Serverless targets** deploy your handlers as functions: AWS Lambda, Google Cloud Functions and Azure Functions, behind the cloud provider's API gateway.
+
+| | [Local development](#local-development) | [AWS Lambda](#aws-serverless) | [Amazon ECS](#ecs) | [Amazon EKS](/docs/framework/design-notes/amazon-eks#celerityapi) | [Cloud Run / GKE](/docs/framework/design-notes/google-cloud#celerityapi) | [Cloud Functions](/docs/framework/design-notes/google-cloud#cloud-functions) | [Container Apps / AKS](/docs/framework/design-notes/azure#celerityapi) | [Azure Functions](/docs/framework/design-notes/azure#azure-functions) |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| [HTTP APIs](#protocols-required) | ✅ | ✅ | ✅ | 🧭 | 🧭 | 🧭 | 🧭 | 🧭 |
+| [WebSocket APIs](#protocols-required) | ✅ | ✅ | ✅ | 🧭 | 🧭 | ✖️ | 🧭 | ✖️ |
+| [Binary WebSocket messages](#celerity-binary-message-format) | ✅ | ✖️ | ✅ | 🧭 | 🧭 | ✖️ | 🧭 | ✖️ |
+| [`connect` WebSocket auth](#connect-approach) | ✅ | ✖️ | ✅ | 🧭 | 🧭 | ✖️ | 🧭 | ✖️ |
+| [VPC placement](#celerityvpc) | — | ✅ | ✅ | 🧭 | 🧭 | 🧭 | 🧭 | 🧭 |
+| [Load balancer subnet](#celerityvpc--celerityapi) | — | — | ✅ | 🧭 | 🧭 | — | 🧭 | — |
+
+✅ Available · 🧭 [Vision](/docs/framework/versions#the-vision---where-celerity-could-go), not yet committed · ✖️ The target platform can't support this · — Doesn't apply to this target
+
+Columns marked 🧭 link to [target design notes](/docs/framework/design-notes#target-environments), which describe how `celerity/api` is likely to work on targets that are not available yet.
+
+Fields and annotations that are not in the table, such as CORS, custom domains, tracing and auth guards, work wherever HTTP APIs are available, except where their own description notes a limitation on a specific target.
+
 ## Specification
 
 The specification is the structure of the resource definition that comes under the `spec` field of the resource in a blueprint.
 The rest of this section lists fields that are available to configure the `celerity/api` resource followed by examples of different configurations for the resource and how the API behaves in target environments along with additional documentation.
-
-<Callout title="Feature Availability" type="info">
-- ✅ **Available in v0** - Features currently supported
-- 🔄 **Planned for v0** - Features coming in future v0 evolution
-- 🚀 **Planned for v1** - Features coming in v1 release
-</Callout>
 
 ### protocols (required)
 
 A list of protocols that the API supports.
 A Celerity API can support HTTP or WebSocket protocols.
 Multiple protocols for the same API are supported in certain cases. An API can be both an HTTP and WebSocket API. In a Serverless environment this will map to multiple API Gateways in most cases, in a custom server or containerised environment this will map to a hybrid server that handles both protocols.
-
-✅ **HTTP protocol** - Available in v0
-
-✅ **WebSocket protocol** - Available in v0
 
 <Callout title="Warning" type="warning">
 The "websocket" protocol is not supported in Serverless environments for Google Cloud and Azure.
@@ -58,8 +65,6 @@ array[( "http" | "websocket" | [websocketNamedConfiguration](#websocketnamedconf
 ### cors
 
 Cross-Origin Resource Sharing ([CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS)) configuration for the API.
-
-✅ **Full CORS support** - Available in v0
 
 **type**
 
@@ -114,8 +119,6 @@ cors:
 
 Configure a custom domain for the API.
 
-✅ **Custom domains** - Available in v0
-
 **type**
 
 [domainConfiguration](#domainconfiguration)
@@ -153,8 +156,6 @@ Depending on the target environment this could mean enabling AWS X-Ray, Google C
 
 On the AWS Serverless target, API Gateway v2 (HTTP and WebSocket) APIs do not support X-Ray active tracing at the gateway/stage level (X-Ray active tracing is only available on API Gateway REST/v1 stages). Enabling `tracingEnabled` therefore does not enable stage-level tracing; instead, enable tracing on the linked handlers (`celerity/handler` `tracingEnabled`), whose Lambda functions are traced with X-Ray and produce the request traces.
 
-✅ **Tracing** - Available in v0
-
 **type**
 
 boolean
@@ -162,10 +163,6 @@ boolean
 ### auth
 
 Configure authorization to control access to the API.
-
-✅ **JWT** - Available in v0
-
-✅ **Custom auth guards** - Available in v0
 
 **type**
 
@@ -217,8 +214,6 @@ These annotations are nothing to do with relationships between resources, but ar
 Provides a way to group application components together that are a part of the same application.
 This is especially useful when deploying to a containerised or custom server environment as it allows you to combine consumers, schedules and APIs into a single deployed application.
 
-✅ **Available in v0** - This annotation is available in v0.
-
 <Callout title="Warning" type="warning">
 Only **_one_** API can be a part of a single application.
 </Callout>
@@ -233,7 +228,7 @@ ___
 The following are a set of annotations that determine the behaviour of the API in relation to a VPC.
 Appropriate security groups are managed by the VPC to API link.
 
-When a VPC is not defined for the container-backed AWS, Google Cloud and Azure target environments, the default VPC for the account will be used.
+When a VPC is not defined for a containerised AWS target (Amazon ECS), the default VPC for the account will be used.
 
 Serverless APIs are managed by the cloud provider and are not themselves deployed to a customer-managed VPC;
 only handlers can be deployed to VPCs in serverless environments.
@@ -241,18 +236,14 @@ A VPC linked to the API therefore places the API's handlers, and `celerity.api.v
 See [placing an application component in a VPC](/docs/framework/applications/resources/celerity-vpc#placing-an-application-component-in-a-vpc) for the precedence rules and how an individual handler opts out.
 
 <Callout title="Warning" type="warning">
-When a VPC is not defined for container-backed cloud environments, annotations in the `celerity/api` will apply to the default VPC for the account.
+When a VPC is not defined for a containerised AWS target, annotations in the `celerity/api` will apply to the default VPC for the account.
 </Callout>
 
 <FieldHeading fieldName="celerity.api.vpc.subnetType" />
 
 The kind of subnet that the API should be deployed to.
 
-✅ **Available in v0** for serverless targets, where it selects the subnet tier for the handlers that inherit the API's VPC placement. Overridden by a handler's own `celerity.handler.vpc.subnetType` annotation.
-
-✅ **Available in v0** for the ECS-backed AWS target, where it selects the subnet tier for the ECS service running the API.
-
-🚀 **Planned for v1** - Placement of the API itself in the EKS-backed AWS target and in the Google Cloud and Azure containerised targets.
+On AWS Lambda, it selects the subnet tier for the handlers that inherit the API's VPC placement, and is overridden by a handler's own `celerity.handler.vpc.subnetType` annotation. It has no effect on other serverless targets, see [subnet placement in serverless environments](/docs/framework/applications/resources/celerity-vpc#subnet-placement-in-serverless-environments). On containerised targets that place the service in a subnet, such as ECS, it selects the subnet tier for the service running the API.
 
 **type**
 
@@ -275,7 +266,7 @@ ___
 The outbound destinations the API's handlers are allowed to reach outside the VPC.
 This narrows outbound access; it is not needed to enable it, since a VPC-attached handler already reaches the internet wherever the VPC provides an outbound path. See [outbound internet access](/docs/framework/applications/resources/celerity-vpc#outbound-internet-access) for which [presets](/docs/framework/applications/resources/celerity-vpc#preset) provide one.
 
-✅ **Available in v0** for serverless targets, where it applies to every handler that inherits the API's VPC placement. Overridden by a handler's own `celerity.handler.vpc.egress` annotation.
+This annotation applies to serverless targets, where it applies to every handler that inherits the API's VPC placement, and is overridden by a handler's own `celerity.handler.vpc.egress` annotation.
 
 **type**
 
@@ -296,9 +287,7 @@ ___
 The kind of subnet that the load balancer for an API should be deployed to.
 This is only relevant when the API is deployed to an environment that requires load balancers to run the API.
 
-✅ **Available in v0** for the ECS-backed AWS target, where it selects the subnet tier for the application load balancer fronting the API.
-
-🚀 **Planned for v1** - The EKS-backed AWS target and the Google Cloud and Azure containerised targets.
+On containerised targets, it selects the subnet tier for the load balancer fronting the API.
 
 **type**
 
@@ -330,8 +319,6 @@ string
 
 `arn:aws:apigateway:us-east-1::/apis/1234567890` (AWS Serverless)
 
-`projects/123456789/locations/global/apis/api-abc` (Google Cloud Serverless)
-
 `https://api.example.com/v1` (Custom Server or Containerised Environment)
 
 
@@ -348,8 +335,6 @@ string
 `https://api.example.com/v1`
 
 `https://abcdef.execute-api.us-east-1.amazonaws.com` (AWS Serverless)
-
-`https://my-gateway-a12bcd345e67f89g0h.uc.gateway.dev` (Google Cloud Serverless)
 
 ## Data Types
 
@@ -1000,13 +985,7 @@ ___
 ### `celerity/vpc`
 
 Depending on the target environment, the API may be deployed to a VPC for private access.
-When deploying to serverless environments such as AWS API Gateway, the API itself is not deployed to a VPC; the link instead places the API's handlers in the VPC.
-
-✅ **Available in v0** for serverless targets, where the link places the API's handlers. See [placing an application component in a VPC](/docs/framework/applications/resources/celerity-vpc#placing-an-application-component-in-a-vpc).
-
-✅ **Available in v0** for the ECS-backed AWS target, where the link places the ECS service running the API and the load balancer fronting it.
-
-🚀 **Planned for v1** - Placement of the API itself in the EKS-backed AWS target and in the Google Cloud and Azure containerised targets.
+On serverless targets such as AWS API Gateway, the API itself is not deployed to a VPC; the link instead places the API's handlers in the VPC, see [placing an application component in a VPC](/docs/framework/applications/resources/celerity-vpc#placing-an-application-component-in-a-vpc). On containerised targets, the link places the service running the API and the load balancer fronting it. See [Availability](#availability) for the targets where VPC placement is available today.
 
 [Read more about Celerity VPCs](/docs/framework/applications/resources/celerity-vpc)
 
@@ -1018,8 +997,6 @@ Handlers contain the application functionality that is executed in response to a
 
 Handlers can also be custom auth guards that are used to control access to the API.
 
-✅ **Available in v0**
-
 [Read more about Celerity handlers](/docs/framework/applications/resources/celerity-handler)
 
 ### `celerity/channel`
@@ -1028,16 +1005,14 @@ When an API with the WebSocket protocol links to a channel, the channel layer is
 
 Channels provide real-time pub/sub messaging, presence tracking, per-channel auth, and rate limiting on top of the WebSocket API.
 
-🔮 **Planned for v1+**
+Channels are a [future idea](/docs/framework/versions#future-ideas), beyond the vision, and are not available on any target environment.
 
-[Read more about Celerity channels](/docs/framework/applications/resources/celerity-channel)
+[Read more about Celerity channels](/docs/framework/design-notes/celerity-channel)
 
 ### `celerity/config`
 
 The `celerity/config` resource type can be used to store configuration and sensitive information such as API keys, database passwords, and other credentials that are used by the application.
 An API can link to a `celerity/config` resource to access secrets and configuration at runtime, linking an application to a secret and configuration store will automatically make secrets accessible to all handlers in the application without having to link each handler to the store.
-
-✅ **Available in v0**
 
 [Read more about Celerity config resources](/docs/framework/applications/resources/celerity-config)
 
@@ -1533,7 +1508,7 @@ See the [WebSocket Configuration](#websocketconfiguration) section for the field
 
 #### `authMessage` approach
 
-✅ **Available in v0** - The `authMessage` approach is available in v0 and is applicable to every target environment, including AWS API Gateway WebSocket APIs.
+The `authMessage` approach applies to every target environment that supports WebSocket APIs, including AWS API Gateway WebSocket APIs.
 
 On successful connection, the client must send a message with the token in the format:
 ```json
@@ -1603,7 +1578,7 @@ _the "event" field in the response message is not related to the route key, this
 
 #### `connect` approach
 
-✅ **Available in v0** - The `connect` approach is only applicable to WebSocket APIs deployed as containerised applications hosting the Celerity runtime, which in v0 means the [ECS-backed AWS target](#ecs) and [local development](#local-development). It is **not** available for the [AWS Serverless target](#aws-serverless); use the [`authMessage`](#authmessage-approach) approach there.
+The `connect` approach only applies to WebSocket APIs deployed as containerised applications hosting the Celerity runtime. It is **not** supported on serverless targets such as [AWS Lambda](#aws-serverless); use the [`authMessage`](#authmessage-approach) approach there. See [Availability](#availability) for the targets where it is available today.
 
 The token configured in the API's auth guard token source must be present in the WebSocket upgrade request. The server extracts the token and authenticates it before upgrading the connection.
 
@@ -1709,27 +1684,21 @@ The custom status codes are in the range reserved for application-specific statu
 
 ## Target Environments
 
-### Local Development
+This section describes how an API is deployed to each target environment that is available today. For how an API is likely to work on envisioned target environments, see the [target design notes](/docs/framework/design-notes#target-environments).
 
-✅ **Available in v0**
+### Local Development
 
 In the local development environment, an API is deployed as a containerised version of the Celerity runtime in Docker.
 Links from VPCs to APIs are ignored for this environment as the API is deployed to a local container network on a developer or CI machine.
 
 ### AWS
 
-✅ **Available in v0** for [ECS](#ecs).
-
-🚀 **Planned for v1** for [EKS](#eks).
-
 In the AWS environment, APIs are deployed as a containerised version of the Celerity runtime.
 Authentication, authorisation and CORS configuration defined for the API is taken care of by the runtime.
 
-APIs can be deployed to [ECS](https://aws.amazon.com/ecs/) (v0) or [EKS](https://aws.amazon.com/eks/) (v1) backed by [Fargate](https://aws.amazon.com/fargate/) or [EC2](https://aws.amazon.com/ec2/) using [compute configuration](/docs/framework/applications/compute-configuration#aws-configuration-options) that is shared between compute resource types in the app deploy configuration file.
+APIs are deployed to [ECS](https://aws.amazon.com/ecs/) backed by [Fargate](https://aws.amazon.com/fargate/) or [EC2](https://aws.amazon.com/ec2/) using [compute configuration](/docs/framework/applications/compute-configuration#aws-configuration-options) that is shared between compute resource types in the app deploy configuration file.
 
 #### ECS
-
-✅ **Available in v0**
 
 When an API is first deployed to ECS, a new cluster is created for the API.
 A service is provisioned within the cluster to run the application.
@@ -1759,55 +1728,7 @@ For a Fargate-backed cluster, in production app environments, the task housing t
 
 A sidecar [ADOT collector](https://aws-otel.github.io/docs/getting-started/collector) container is deployed with the API to collect traces and metrics for the application, this will take up a small portion of the memory and CPU allocated to the API. Traces are only collected when tracing is enabled for the API.
 
-#### EKS
-
-🚀 **Planned for v1** - Deploying APIs to EKS is planned for v1, it may become available in a future v0 evolution.
-
-When an API is first deployed to EKS, a new cluster is created for the API unless you specify an existing cluster to use in the deploy configuration.
-
-<Callout title="Using existing clusters" type="warning">
-When using an existing cluster, the cluster must be configured in a way that is compatible with the VPC annotations configured for the API as well as the target compute type.
-For example, a cluster without a Fargate profile can not be used to deploy an API that is configured to use Fargate. Another example would be a cluster with a node group only associated with public subnets not being compatible with an API with the `celerity.api.vpc.subnetType` annotation set to `private`.
-You also need to make sure there is enough memory and CPU allocated for node group instances to run the API in addition to other workloads running in the cluster.
-</Callout>
-
-<Callout title="Cost of running on EKS" type="warning">
-Running a Celerity application on EKS will often not be the most cost-effective option for APIs with low traffic or applications that are not expected to use a lot of resources. All EKS clusters have a fixed cost of around $72 per month for cluster management (control plane etc.), in addition to the cost of the nodes (VMs) that are used to run the application pods along with cost of the load balancer, data transfer and networking components.
-If you are looking for a cost-effective solution for low-traffic/low-load applications on Google Cloud, consider using [Cloud Run](#cloud-run) or switching to a [serverless deployment](#google-cloud-serverless) instead.
-</Callout>
-
-The cluster is configured with a private endpoint for the Kubernetes API server by default, this can be overridden in the deploy configuration. (VPC links are required to access the Kubernetes API server with the default configuration)
-
-For an EKS cluster backed by EC2, a node group is configured with auto-scaling configuration to have a minimum size of 2 nodes and a maximum size of 6 nodes by default for production app environments. For development app environments, the minimum size of a node group is 1 with a maximum size of 3 by default. Auto-scaling for the EC2 instances is handled by the [Kubernetes Cluster Autoscaler](https://github.com/kubernetes/autoscaler#kubernetes-autoscaler). The instance type configured for node groups is determined by the CPU and memory requirements defined in the deploy configuration or derived from the handlers of the API, if the requirements can not be derived, a default instance type will be selected. For production app environments, the default instance type will be `t3.medium` with 2 vCPUs and 4GB of memory. For development app environments, the default instance type will be `t3.small` with 2 vCPUs and 2GB of memory.
-
-For an EKS cluster backed by Fargate, a [Fargate profile](https://docs.aws.amazon.com/eks/latest/userguide/fargate-profile.html) is configured to run the API.
-
-The [Kubernetes Horizontal Pod Autoscaler](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/) is used to scale the number of pods running the API based on CPU utilisation and average memory utilisation. In development app environments, the minimum number of pods is set to 1 and the maximum number of pods is set to 3 by default. In production app environments, the minimum number of pods is set to 2 and the maximum number of pods is set to 6 by default. The minimum and maximum number of pods can be overridden in the deploy configuration.
-
-Once the cluster is up and running, Kubernetes services are provisioned to run the application, an Ingress service backed by an application load balancer is created to route traffic to the service, if you require private access to the API, the load balancer can be configured to be internal. When domain configuration is provided and the load balancer is public-facing, an [ACM](https://aws.amazon.com/certificate-manager/) certificate is created for the domain and attached to the ingress service via annotations, you will need to verify the domain ownership before the certificate can be used.
-
-When it comes to networking, EKS services need to be deployed to VPCs; if a VPC is defined in the blueprint and linked to the API, it will be used, otherwise the default VPC for the account will be used.
-The ingress service backed by an application load balancer will be placed in the public subnet by default, but can be configured to be placed in a private subnet by setting the `celerity.api.vpc.lbSubnetType` annotation to `private`.
-
-By default, 2 private subnets and 2 public subnets are provisioned for the associated VPC, the subnets are spread across 2 availability zones. For EC2-backed clusters, the EKS node group will be associated with all 4 subnets when `celerity.api.vpc.subnetType` is set to `public`; when `celerity.api.vpc.subnetType` is set to `private`, the node group will only be associated with the 2 private subnets. The orchestrator will take care of assigning one of the subnets defined for the node group.
-
-For Fargate-backed clusters, the Fargate profile will be associated with the private subnets due to the [limitations with Fargate profiles](https://docs.aws.amazon.com/eks/latest/userguide/fargate-profile.html). For Fargate, the API will be deployed to one of the private subnets associated with the profile. 
-
-<Callout title="Warning" type="warning">
-`celerity.api.vpc.subnetType` has no effect for Fargate-based EKS deployments, the API will always be deployed to a private subnet.
-</Callout>
-
-If memory and CPU is not defined in the deploy configuration and can not be derived from the handlers, some defaults will be set. 
-For an EC2-backed cluster, the task housing the containers that make up the service for the API will be deployed with less than 50 percent of memory and 0.8 vCPUs. Less than half of the memory and CPU is allocated to the EC2 instance to allow for smooth deployments of new versions of the API, this is done by making sure there is enough memory and CPU available to the Kubernetes agent and enough to have two instances of the API running at the same time during deployments.
-The exact memory usage values for the defaults would be 1,792MB for production app environments and 870MB for development app environments.
-
-For a Fargate-backed cluster, in production app environments, the pod for the API will be deployed with 2GB of memory and 0.5 vCPUs. In development app environments, the pod for the API will be deployed with 1GB of memory and 0.5 vCPUs. Fargate has a [fixed set of CPU and memory configurations](https://docs.aws.amazon.com/eks/latest/userguide/fargate-pod-configuration.html) that can be used.
-
-A sidecar [ADOT collector](https://aws-otel.github.io/docs/getting-started/collector) container is deployed in the pod with the API to collect traces and metrics for the application, this will take up a small portion of the memory and CPU allocated to the API. Traces are only collected when tracing is enabled for the API.
-
 ### AWS Serverless
-
-✅ **Available in v0**
 
 In the AWS Serverless environment, APIs are deployed as Amazon API Gateway REST, WebSocket or HTTP APIs with AWS Lambda for the handlers.
 
@@ -1819,165 +1740,6 @@ When domain configuration is provided, an [ACM](https://aws.amazon.com/certifica
 When tracing is enabled, an [ADOT lambda layer](https://aws-otel.github.io/docs/getting-started/lambda) is bundled with and configured to instrument each handler to collect traces and metrics.
 AWS API Gateway traces are collected in AWS X-Ray, API Gateway-specific traces can be collected into tools like Grafana with plugins that use AWS X-Ray as a data source.
 
-### Google Cloud
-
-🚀 **Planned for v1** - The Google Cloud deployment target is planned for v1, it may become available in a future v0 evolution.
-
-In the Google Cloud environment, APIs are deployed as a containerised version of the Celerity runtime.
-Authentication, authorisation and CORS configuration defined for the API is taken care of by the runtime.
-
-APIs can be deployed to [Cloud Run](https://cloud.google.com/run), as well as [Google Kubernetes Engine (GKE)](https://cloud.google.com/kubernetes-engine) in [Autopilot](https://cloud.google.com/kubernetes-engine/docs/concepts/autopilot-overview) or [Standard](https://cloud.google.com/kubernetes-engine/docs/how-to/creating-a-regional-cluster) mode.
-You can use [compute configuration](/docs/framework/applications/compute-configuration#google-cloud-configuration-options) shared between compute resource types in the app deploy configuration file to fine-tune the compute configuration for your application.
-
-#### Cloud Run
-
-Cloud Run is a relatively simple environment to deploy applications to, the API is deployed as a containerised application that is fronted by either an internal or external load balancer.
-
-Autoscaling is configured with the use of Cloud Run annotations through `autoscaling.knative.dev/minScale` and `autoscaling.knative.dev/maxScale` [annotations](https://cloud.google.com/run/docs/reference/rest/v1/ObjectMeta). The knative autoscaler will scale the number of instances based on the number of requests and the CPU and memory usage of the instances. By default, for production app environments, the application will be configured to scale the number of instances with a minimum of 2 instance and a maximum of 5 instances. The default values for development app environments are a minimum of 1 instance and a maximum of 3 instances. Deploy configuration can be used to override this behaviour.
-
-When domain configuration is provided and the load balancer is public-facing and Google-managed, a [managed TLS certificate](https://cloud.google.com/load-balancing/docs/ssl-certificates) is created for the domain and attached to the load balancer, you will need to verify the domain ownership before the certificate can be used.
-
-For Cloud Run, the API will not be associated with a VPC, defining custom VPCs for Cloud Run applications is not supported. Creating and linking a VPC to the API will enable the `Internal` networking mode in the [network ingress settings](https://cloud.google.com/run/docs/securing/ingress). `celerity.api.vpc.subnetType` has no effect for Cloud Run deployments, the API will always be deployed to a network managed by Google Cloud. Setting `celerity.api.vpc.lbSubnetType` to `private` will have the same affect as attaching a VPC to the application, making the application load balancer private. Setting `celerity.api.vpc.lbSubnetType` to `public` will have the same effect as not attaching a VPC to the API, making the application load balancer public. `public` is equivalent to the "Internal and Cloud Load Balancing" [ingress setting](https://cloud.google.com/run/docs/securing/ingress#settings).
-
-Memory and CPU resources allocated to the API can be defined in the deploy configuration, when not defined, memory and CPU will be derived from the handlers configured for the API.
-If memory and CPU is not defined in the deploy configuration and can not be derived from the handlers, some defaults will be set. The Cloud Run service will be allocated a limit of 2GB of memory and 1 vCPU per instance in production app environments. For development app environments, the service will be allocated a limit of 1GB of memory and 0.5 vCPUs per instance.
-
-A sidecar [OpenTelemetry Collector](https://github.com/GoogleCloudPlatform/opentelemetry-cloud-run) container is deployed in the service with the API to collect traces and metrics, this will take up a small portion of the memory and CPU allocated to the API. Traces will only be collected if tracing is enabled for the API.
-
-#### GKE
-
-When an API is first deployed to GKE, a new cluster is created for the API unless you specify an existing cluster to use in the deploy configuration.
-
-<Callout title="Using existing clusters" type="warning">
-When using an existing cluster, the cluster must be configured in a way that is compatible with the VPC annotations configured for the API as well as the target compute type.
-</Callout>
-
-<Callout title="Cost of running on GKE" type="warning">
-Running a Celerity application on GKE will often not be the most cost-effective option for APIs with low traffic or applications that are not expected to use a lot of resources. All GKE clusters have a fixed cost of around $72 per month for cluster management (control plane etc.), in addition to the cost of the nodes (VMs) that are used to run the application pods along with cost of the load balancer, data transfer and networking components.
-If you are looking for a cost-effective solution for low-traffic/low-load applications on Google Cloud, consider using [Cloud Run](#cloud-run) or switching to a [serverless deployment](#google-cloud-serverless) instead.
-</Callout>
-
-When in standard mode, for production app environments, the cluster will be regional with 2 zones for better availability guarantees. A node pool is created with autoscaling enabled, by default, for production app environments, the pool will have a minimum of 1 node and a maximum of 3 nodes per zone. As the cluster has 2 zones, this will be a minimum of 2 nodes and a maximum of 6 nodes overall. The [cluster autoscaler](https://cloud.google.com/kubernetes-engine/docs/how-to/cluster-autoscaler) is used to manage scaling and choosing the appropriate instance type to use given the requirements of the API service. For development app environments, the cluster will be regional with 1 zone. The node pool will have a minimum of 1 node and a maximum of 3 nodes in the single zone for development app environments. The minimum and maximum number of nodes can be overridden in the deploy configuration.
-
-For standard mode, the machine type configured for node pools is determined by the CPU and memory requirements defined in the deploy configuration or derived from the handlers of the API, if the requirements can not be derived, a default machine type will be selected. For production app environments, the default machine type will be `n2-highcpu-4` with 4 vCPUs and 4GB of memory. For development app environments, the default machine type will be `n1-highcpu-2` with 2 vCPUs and 2GB of memory. The machine type for node pools can be overridden in the deploy configuration.
-
-When in autopilot mode, Google manages scaling, security and node pools. Based on memory and CPU limits applied at the pod-level, appropriate node instance types will be selected and will be scaled automatically. There is no manual autoscaling configuration when running in autopilot mode, GKE Autopilot is priced per pod request rather than provisioned infrastructure, depending on the nature of your workloads, it could be both a cost-effective and convenient way to run your APIs. [Read more about autopilot mode pricing](https://cloud.google.com/kubernetes-engine/pricing#autopilot_mode).
-
-In standard mode, the [Kubernetes Horizontal Pod Autoscaler](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/) is used to scale the number of pods running the API based on CPU utilisation and average memory utilisation. In development app environments, the minimum number of pods is set to 1 and the maximum number of pods is set to 3 by default. In production app environments, the minimum number of pods is set to 2 and the maximum number of pods is set to 6 by default. The minimum and maximum number of pods can be overridden in the deploy configuration.
-
-When domain configuration is provided and the load balancer that powers the Ingress service is public-facing and Google-managed, a [managed TLS certificate](https://cloud.google.com/kubernetes-engine/docs/how-to/managed-certs) is created for the domain and attached to the Ingress object, you will need to verify the domain ownership before the certificate can be used.
-
-When it comes to networking, a GKE cluster is deployed as a [private cluster](https://cloud.google.com/kubernetes-engine/docs/concepts/private-cluster-concept), nodes that the pods for the API run on only use internal IP addresses, isolating them from the public internet. The Control plane has both internal and external endpoints, the external endpoint can be disabled from the Google Cloud/Kubernetes side. When `celerity.api.vpc.lbSubnetType` is set to `public`, an [Ingress](https://cloud.google.com/kubernetes-engine/docs/concepts/ingress) service is provisioned using an external Application Load Balancer. When `celerity.api.vpc.lbSubnetType` is set to `private`, an Ingress service is provisioned using an internal Application Load Balancer. The Ingress service is used to route traffic from the public internet to the service running the API.
-
-<Callout title="Warning" type="warning">
-`celerity.api.vpc.subnetType` has no effect for GKE clusters, the API will always be deployed to a private network, the API is exposed through the ingress service if the ingress is configured to be public.
-</Callout>
-
-If memory and CPU is not defined in the deploy configuration and can not be derived from the handlers, some defaults will be set. Limits of 1,792MB of memory and 1.6 vCPUs will be set for the pods that run the API in production app environments. For development app environments, the pods will be deployed with 870MB of memory and 0.8 vCPUs.
-
-The [OpenTelemetry Operator](https://cloud.google.com/blog/topics/developers-practitioners/easy-telemetry-instrumentation-gke-opentelemetry-operator/) is used to configure a sidecar collector container for the API to collect traces and metrics. Traces will only be collected if tracing is enabled for the API.
-
-### Google Cloud Serverless
-
-🚀 **Planned for v1** - The Google Cloud Serverless deployment target is planned for v1, it may become available in a future v0 evolution.
-
-In the Google Cloud Serverless environment, REST/HTTP APIs are deployed as Google Cloud API Gateways with Google Cloud Functions for the handlers.
-
-[JWT authentication](https://cloud.google.com/api-gateway/docs/authenticating-users-jwt) for API Gateway is used for JWT auth guards. Only the RSA using SHA-256 (RS256) algorithm is supported when deploying to Google Cloud API Gateway.
-
-Custom authorisers are not supported by Google Cloud API Gateway; to get around this, Celerity will bundle the custom authoriser handler code with each protected handler and the handlers SDK that is used to build a Celerity application will take care of calling the custom authoriser before the actual handler is called.
-
-When tracing is enabled, the built-in Google Cloud metrics and tracing offerings will be used to collect traces and metrics for the handlers. Traces and metrics can be collected into tools like Grafana with plugins that use Google Cloud Trace as a data source. Logs and metrics are captured out of the box for the API Gateway and will be collected in Google Cloud Logging and Monitoring. You can export logs and metrics to other tools like Grafana with plugins that use Google Cloud Logging and Monitoring as a data source.
-
-<Callout title="Tracing in Google Cloud Serverless" type="warning">
-Google Cloud API Gateway does not currently support tracing.
-</Callout>
-
-<Callout title="About WebSockets" type="warning">
-Google Cloud API Gateway does not support WebSocket APIs.
-To deploy a WebSockets API to Google Cloud, you will need to use the "[Google Cloud](#google-cloud)" target environment and deploy the API as a containerised application.
-</Callout>
-
-### Azure
-
-🚀 **Planned for v1** - The Azure deployment target is planned for v1, it may become available in a future v0 evolution.
-
-In the Azure environment, APIs are deployed as a containerised version of the Celerity runtime.
-Authentication, authorisation and CORS configuration defined for the API is taken care of by the runtime.
-
-APIs can be deployed to [Azure Container Apps](https://azure.microsoft.com/en-us/products/container-apps/) or [Azure Kubernetes Service (AKS)](https://azure.microsoft.com/en-us/products/kubernetes-service). You can use [compute configuration](/docs/framework/applications/compute-configuration#azure-configuration-options) shared between compute resource types in the app deploy configuration file to fine-tune the compute configuration for your application.
-
-#### Container Apps
-
-Container Apps is a relatively simple environment to deploy applications to, the API is deployed as a containerised application that is fronted by either external HTTPS ingress or internal ingress.
-
-Autoscaling is determined based on the number of concurrent HTTP requests for public APIs, for private APIs and hybrid applications (e.g. API and message processor) [KEDA-supported](https://keda.sh/docs/2.15/scalers/) CPU and memory scaling triggers are used. By default, in production app environments, the [scale definition](https://learn.microsoft.com/en-us/azure/container-apps/scale-app?pivots=azure-cli#scale-definition) is set to scale from 2 to 5 replicas per revision. For development app environments, the default scale definition is set to scale from 1 to 3 replicas per revision. The minimum and maximum number of replicas can be overridden in the deploy configuration.
-
-When domain configuration is provided and the API is configured to be public-facing, a [managed TLS certificate](https://learn.microsoft.com/en-us/azure/container-apps/custom-domains-managed-certificates?pivots=azure-portal) is provisioned and attached to the Container App's HTTP ingress configuration. You will need to verify the domain ownership before the certificate can be used. 
-
-Container Apps will not be associated with a private network by default, a VNet is automatically generated for you and generated VNets are publicly accessible over the internet. [Read about networking for Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/networking?tabs=workload-profiles-env%2Cazure-cli). When you define a VPC and link it to the API, a custom VNet will be provisioned and the API will be deployed to either a private or public subnet based on the `celerity.api.vpc.subnetType` annotation, defaulting to a public subnet if not specified. When the `celerity.api.vpc.lbSubnetType` is set to `public`, a public HTTPS ingress is provisioned for the API; when set to `private`, an internal HTTP ingress is provisioned for the API. Azure's built-in [zone redundancy](https://learn.microsoft.com/en-us/azure/reliability/reliability-azure-container-apps?tabs=azure-cli) is used to ensure high availability of the API.
-
-Memory and CPU resources allocated to the API can be defined in the deploy configuration, when not defined, memory and CPU will be derived from the handlers configured for the API. If memory and CPU is not defined in the deploy configuration and can not be derived from the handlers, some defaults will be set. For production app environments, the Container App service will be allocated a limit of 2GB of memory and 1 vCPU per instance in the consumption plan, [see allocation requirements](https://learn.microsoft.com/en-us/azure/container-apps/containers#allocations).
-For development app environments, the Container App service will be allocated a limit of 1GB of memory and 0.5 vCPUs per instance in the consumption plan.
-
-The [OpenTelemetry Data Agent](https://learn.microsoft.com/en-us/azure/container-apps/opentelemetry-agents?tabs=arm) is used to collect traces and metrics for the application. Traces will only be collected if tracing is enabled for the API.
-
-#### AKS
-
-When an API is first deployed to AKS, a new cluster is created for the API unless you specify an existing cluster to use in the deploy configuration.
-
-<Callout title="Using existing clusters" type="warning">
-When using an existing cluster, it must be configured in a way that is compatible with the VPC annotations configured for the API as well as the target compute type.
-</Callout>
-
-<Callout title="Cost of running on AKS" type="warning">
-Running a Celerity application on AKS will often not be the most cost-effective option for APIs with low traffic or applications that are not expected to use a lot of resources. The default configuration uses instances that meet the minimum requirements to run Kubernetes in AKS that will cost hundreds of US dollars a month to run.
-If you are looking for a cost-effective solution for low-traffic/low-load applications on Azure, consider using [Azure Container Apps](#container-apps) instead.
-</Callout>
-
-The cluster is created across 2 availability zones for better availability guarantees. Best effort zone balancing is used with [Azure VM Scale Sets](https://learn.microsoft.com/en-us/azure/virtual-machine-scale-sets/virtual-machine-scale-sets-use-availability-zones?tabs=portal-2#zone-balancing). 2 separate node pools will be configured for the cluster, 1 for the Kubernetes system components and 1 for your application. When using an existing cluster, a new node pool will be created specifically for this application.
-
-The cluster is configured with an [autoscaler](https://learn.microsoft.com/en-us/azure/aks/cluster-autoscaler?tabs=azure-cli) for each node pool. For production app environments, by default, the autoscaler for the application node pool will be configured with a minimum of 3 nodes and a maximum of 6 nodes
-distributed across availability zones as per Azure's zone balancing. For development app environments, the autoscaler for the application node pool will be configured with a minimum of 1 node and a maximum of 3 nodes by default.
-
-The autoscaler for the system node pool will be configured with a minimum of 2 nodes and a maximum of 3 nodes for production app environments. For development app environments, the autoscaler for the system node pool will be configured with a minimum of 1 node and a maximum of 2 nodes by default.
-
-For both production and development app environments, the default node size for the system node pool is `Standard_D4d_v5` with 4 vCPUs and 16GB of memory. This size has been chosen because of the [minimum requirements for system Node Pools](https://learn.microsoft.com/en-us/azure/aks/use-system-pools?tabs=azure-cli#system-and-user-node-pools).
-For the application node pool, the default node size differs based on the app environment. For production app environments, the default node size is `Standard_D4ls_v6` with 4 vCPUs and 8GB of memory. For development app environments, the default node size is `Standard_D2ls_v6` with 2 vCPUs and 4GB of memory.
-If the CPU or memory requirements of the API defined in the app blueprint cause the default node size to not be able to comfortably run 2 instances of the API, a larger node size will be selected.
-Min and max node count along with the node size for both system and application node pools can be overridden in the deploy configuration.
-
-The [Kubernetes Horizontal Pod Autoscaler](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/) is used to scale the number of pods running the API based on CPU utilisation and average memory utilisation. In development app environments, the minimum number of pods is set to 1 and the maximum number of pods is set to 6 by default. In production app environments, the minimum number of pods is set to 2 and the maximum number of pods is set to 12 by default. The minimum and maximum number of pods can be overridden in the deploy configuration.
-
-When domain configuration is provided and the load balancer that powers the Ingress service is public-facing, a TLS certificate is generated with [Let's Encrypt](https://letsencrypt.org/) via [cert-manager](https://cert-manager.io/docs/installation/helm/) to provision certificates for domains associated with Ingress resources in Kubernetes. The certificate is used by the Ingress object to terminate TLS traffic. You will need to verify the domain ownership before the certificate can be used.
-
-When it comes to networking, the API will be deployed with the overlay network model in a public network as per the default AKS access mode. [Read about private and public clusters for AKS](https://techcommunity.microsoft.com/t5/core-infrastructure-and-security/public-and-private-aks-clusters-demystified/ba-p/3716838).
-When you define a VPC and link it to the API, the API will be deployed as a private cluster using the VNET integration feature of AKS where the control plane will not be made available through a public endpoint. The `celerity.api.vpc.subnetType` annotation has **no** effect for AKS deployments as the networking model for Azure with it's managed Kubernetes offering is different from other cloud providers and all services running on a cluster are private by default, exposed to the internet through a load balancer or ingress controller. When `celerity.api.vpc.lbSubnetType` is set to `public`, an Ingress service is provisioned using the [nginx ingress controller](https://learn.microsoft.com/en-us/azure/aks/app-routing) that uses an external Azure Load Balancer under the hood. When `celerity.api.vpc.lbSubnetType` is set to `private`, the nginx Ingress controller is configured to use an internal Azure Load Balancer, [read more about the private ingress controller](https://learn.microsoft.com/en-us/azure/aks/create-nginx-ingress-private-controller).
-
-Memory and CPU resources allocated to the API pod can be defined in the deploy configuration, if not specified, the API will derive memory and CPU from handlers configured for the API.
-If memory and CPU is not defined in the deploy configuration and can not be derived from the handlers, some defaults will be set. For production app environments, the pod that runs the API will be allocated a limit of 1,792MB of memory and 0.8 vCPUs. For development app environments, the pod that runs the API will be allocated a limit of 870MB of memory and 0.4 vCPUs.
-
-The [OpenTelemetry Operator](https://opentelemetry.io/docs/kubernetes/operator/) is used to configure a sidecar collector container for the API to collect traces and metrics. Traces will only be collected if tracing is enabled for the API.
-
-### Azure Serverless
-
-🚀 **Planned for v1** - The Azure Serverless deployment target is planned for v1, it may become available in a future v0 evolution.
-
-In the Azure Serverless environment, REST/HTTP APIs are deployed as Azure API Management APIs with Azure Functions for the handlers.
-
-[JWT authentication](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy) for API Management Gateways is used for JWT auth guards. The supported asymmetric signing algorithms are PS256, RS256, RS612 and ES256. The Celerity API implementation deployed to Azure API Management only supports the [openid configuration approach](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy#elements) that uses a JWKS that provides the public key parts for a set of asymmetric keys.
-
-Custom authorisers are not supported by Azure API Management; to get around this, Celerity will bundle the custom authoriser handler code with each protected handler and the handlers SDK that is used to build a Celerity application will take care of calling the custom authoriser before the actual handler is called.
-
-When tracing is enabled, the [trace policy](https://learn.microsoft.com/en-us/azure/api-management/trace-policy) is used for the API Management Gateway, these traces will go to Application Insights. You can export logs, traces and metrics to other tools like Grafana with plugins that use Azure Monitor as a data source.
-When it comes to the Azure Functions that power the endpoints, traces and metrics go to Application Insights by default, from which you can export logs, traces and metrics to other tools like Grafana with plugins that use Azure Monitor as a data source.
-[OpenTelemetry for Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/opentelemetry-howto?tabs=otlp-export&pivots=programming-language-csharp) is also supported for some languages, you can use the deploy configuration to enable OpenTelemetry for Azure Functions.
-
-<Callout title="About WebSockets" type="warning">
-Azure API Management does not support WebSocket APIs natively, WebSocket APIs can be used as the backend server but do not get the benefits of the API Management features such as authentication.
-</Callout>
-
-
 ## App Deploy Configuration
 
 Configuration specific to a target environment can be defined for `celerity/api` resources in the [app deploy configuration](/docs/cli/app-deploy-configuration) file.
@@ -1986,25 +1748,7 @@ This section lists the configuration options that can be set in the `deployTarge
 
 ### Compute Configuration
 
-Compute configuration that can be used for the `celerity/api`, `celerity/consumer`, `celerity/schedule` and `celerity/workflow` resource types is documented [here](/docs/framework/applications/compute-configuration).
-
-### Azure Configuration Options
-
-🚀 **Planned for v1** - The Azure deployment targets are planned for v1, it may become available in a future v0 evolution.
-
-#### azure.serverless.functions.otel
-
-When set to `true`, OpenTelemetry will be enabled for Azure Functions. This feature is currently in preview (July 2026) and is only supported for a subset of languages.
-See the [OpenTelemetry for Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/opentelemetry-howto?tabs=otlp-export&pivots=programming-language-csharp) documentation for more information.
-This is used when deploying to the `azure-serverless` target environment. 
-
-**Type**
-
-boolean
-
-**Default Value**
-
-`false`
+Compute configuration that can be used for the `celerity/api`, `celerity/consumer` and `celerity/schedule` resource types is documented [here](/docs/framework/applications/compute-configuration). Options for envisioned target environments are in the [target design notes](/docs/framework/design-notes#target-environments).
 
 ## JWT Support in the Celerity Runtime
 
@@ -2024,7 +1768,5 @@ There are limitations when it comes to deploying a `celerity/api` in Serverless 
 Azure and Google Cloud do not have an equivalent for WebSocket APIs in their Serverless API Gateway/Management offerings.
 
 In Serverless environments such as Amazon API Gateway, binary WebSocket frames are not supported. The Celerity client SDK automatically detects this via the [server capabilities signal](/docs/framework/runtime/websocket-runtime-protocol#server-capabilities) — no client-side configuration is needed. The client falls back to text-only operation with JSON-format control frames for acknowledgements and lost message notifications.
-
-Azure API Management supports WebSocket APIs where the upstream backend is itself a WebSocket server. In this situation, you would have a Celerity runtime instance as your backend WebSocket server. Celerity **_does not_** manage this for you. You would need to setup and manage your own Azure API Management instance and configure the Celerity WebSocket API as the backend server.
 
 [^1]: Examples of Serverless API Gateways include [Amazon API Gateway](https://docs.aws.amazon.com/apigateway/latest/developerguide/welcome.html), [Google Cloud API Gateway](https://cloud.google.com/api-gateway), and [Azure API Management](https://learn.microsoft.com/en-us/azure/api-management/api-management-key-concepts).
