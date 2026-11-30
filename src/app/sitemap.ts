@@ -76,11 +76,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             changeFrequency: 'monthly',
             priority: 1,
         },
-        {
-            url: url('/docs'),
-            changeFrequency: 'monthly',
-            priority: 0.8,
-        },
         ...source.getPages().map((page) => {
             const lastModified = modified.get(page.data._file.absolutePath);
 
