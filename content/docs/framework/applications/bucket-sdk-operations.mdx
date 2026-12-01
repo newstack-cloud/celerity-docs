@@ -84,7 +84,7 @@ A listing returns one page at a time and an opaque cursor, the same way a [datas
 
 ## Versioning
 
-Versioning is declared on the [resource](/docs/framework/applications/resources/celerity-bucket#versioning) and is ✅ **Available in v0** on every target. With it on, a write keeps what was there rather than replacing it, and the SDKs expose three things:
+Versioning is declared on the [resource](/docs/framework/applications/resources/celerity-bucket#versioning) and applies on AWS; local development does not enable versioning on its MinIO buckets. With it on, a write keeps what was there rather than replacing it, and the SDKs expose three things:
 
 - **The version a write created.** `put` reports a version id. Worth keeping if the object may need reading back as it was written: it is what a later read or delete names, and the only way to reach a version without listing for it.
 - **Reading and describing one version.** `get` and `info` take a version id. A bucket without versioning has nothing to name and reports the version asked for as a missing object.

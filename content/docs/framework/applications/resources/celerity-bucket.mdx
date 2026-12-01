@@ -6,29 +6,38 @@ description: The Celerity bucket resource type
 **`celerity/bucket`**
 
 **Spec Version:** `v2026-02-27-draft`  
-**Ecosystem Compatibility:** v0 (Current) / Vision
+**Ecosystem Compatibility:** [v0 (Current) / Vision](/docs/framework/versions)
 
 **blueprint transform:** `celerity-2026-02-27-draft`
 
-<Callout title="Ecosystem Compatibility" type="info">
-- **v0 (Current)**: AWS only, with support for Amazon S3.
-- **Vision**: Multi-cloud with support for Amazon S3, Google Cloud Storage and Azure Blob Storage.
-
-Read more about Celerity versions [here](/docs/framework/versions).
-</Callout>
-
 The `celerity/bucket` resource type defines an object storage bucket that can be used to store files and other data for a Celerity application.
+
+## Availability
+
+This page is the full specification for `celerity/bucket`. The table shows which parts of it work today on each target environment.
+
+| | [Local development](#local-development) | [AWS](#aws) | [Google Cloud](/docs/framework/design-notes/google-cloud#celeritybucket) | [Azure](/docs/framework/design-notes/azure#celeritybucket) |
+|---|:-:|:-:|:-:|:-:|
+| [Buckets](#specification) | ✅ | ✅ | 🧭 | 🧭 |
+| Events to [queues](#celerityqueue), [topics](#celeritytopic) and [consumers](#celerityconsumer) | ✅ | ✅ | 🧭 | 🧭 |
+| [Encryption](#encryption) | — | ✅ | 🧭 | 🧭 |
+| [CORS](#cors) | — | ✅ | 🧭 | 🧭 |
+| [Lifecycle rules](#lifecycle) | — | ✅ | 🧭 | 🧭 |
+| [Access logging](#logging) | — | ✅ | 🧭 | 🧭 |
+| [Versioning](#versioning) | — | ✅ | 🧭 | 🧭 |
+| [Replication](#replication) | — | ✅ | 🧭 | 🧭 |
+| [Static websites](#website) | — | ✅ | 🧭 | 🧭 |
+
+✅ Available · 🧭 [Vision](/docs/framework/versions#the-vision---where-celerity-could-go), not yet committed · — Doesn't apply to this target
+
+The AWS column covers both AWS deploy targets: buckets are deployed the same way for applications on Amazon ECS (`aws`) and AWS Lambda (`aws-serverless`), and only the route that bucket events take to a consumer differs (see [`celerity/consumer`](#celerityconsumer)). Columns marked 🧭 link to [target design notes](/docs/framework/design-notes#target-environments), which describe how `celerity/bucket` is likely to work on targets that are not available yet.
+
+Local development creates each bucket in [MinIO](#local-development) and does not apply its encryption, CORS, lifecycle, logging, versioning, replication or website configuration.
 
 ## Specification
 
 The specification is the structure of the resource definition that comes under the `spec` field of the resource in a blueprint.
 The rest of this section lists fields that are available to configure the `celerity/bucket` resource followed by examples of different configurations for the resource and how buckets are implemented in target environments along with additional documentation.
-
-<Callout title="Feature Availability" type="info">
-- ✅ **Available in v0** - Features currently supported
-- 🔄 **Planned for v0** - Features coming in future v0 evolution
-- 🧭 **Vision** - Part of the vision for Celerity, not yet committed
-</Callout>
 
 ### name
 
@@ -36,7 +45,7 @@ A unique name to use for the bucket.
 If a name is not provided, a unique name will be generated for the bucket based on the blueprint that the bucket is defined in.
 
 <Callout title="Warning" type="warning">
-Depending on the target environment, when you specify a name, you may not be able to perform updates that require replacing the bucket, if you need to replace the bucket, you may need to specify a new name.
+When you specify a name, you can not perform updates that require replacing the bucket on AWS; if you need to replace the bucket, specify a new name.
 </Callout>
 
 **type**
@@ -46,9 +55,7 @@ string
 ### encryption
 
 The encryption configuration for the bucket.
-When not provided, default encryption settings will be used for the target environment.
-
-✅ **Available in v0**
+When not provided, the default encryption settings of Amazon S3 are used.
 
 **type**
 
@@ -58,8 +65,6 @@ When not provided, default encryption settings will be used for the target envir
 
 [CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS) configuration for objects in a bucket.
 
-✅ **Available in v0**
-
 **type**
 
 [corsConfiguration](#corsconfiguration)
@@ -67,8 +72,6 @@ When not provided, default encryption settings will be used for the target envir
 ### lifecycle
 
 Lifecycle configuration for objects in the bucket.
-
-✅ **Available in v0**
 
 **type**
 
@@ -78,8 +81,6 @@ Lifecycle configuration for objects in the bucket.
 
 Logging configuration for the bucket.
 
-✅ **Available in v0**
-
 **type**
 
 [loggingConfiguration](#loggingconfiguration)
@@ -87,8 +88,6 @@ Logging configuration for the bucket.
 ### versioning
 
 Versioning configuration used to enable versioning for objects in the bucket.
-
-✅ **Available in v0**
 
 **type**
 
@@ -99,11 +98,9 @@ Versioning configuration used to enable versioning for objects in the bucket.
 Replication configuration for the bucket.
 This is used primarily for cross-region replication of objects in the bucket.
 
-The replication configuration for Celerity buckets is a simplified approach that is designed to work across multiple target environments. In this simplified model, you can choose the regions to replicate to.
+The replication configuration for Celerity buckets is a simplified model where you choose the regions to replicate to.
 
-Some configuration will be specific to target environments and will need to be specified in the [app deploy configuration](#app-deploy-configuration).
-
-✅ **Available in v0**
+The replication role for AWS can be set in the [app deploy configuration](#app-deploy-configuration).
 
 **type**
 
@@ -112,10 +109,8 @@ Some configuration will be specific to target environments and will need to be s
 ### website
 
 Configuration for hosting a static website in the bucket.
-Website configuration is a simplified model that is designed to work across multiple target environments.
+Website configuration is a simplified model.
 You can specify the index and error documents for the website, more advanced configuration such as redirects and routing rules are not supported in this simplified model.
-
-✅ **Available in v0**
 
 **type**
 
@@ -144,10 +139,6 @@ string
 
 `arn:aws:s3:::my-bucket` (AWS)
 
-`projects/my-project/buckets/my-bucket` (Google Cloud)
-
-`my-bucket` (Azure)
-
 ## Data Types
 
 ### encryptionConfiguration
@@ -172,11 +163,7 @@ ___
 
 <FieldHeading fieldName="encryptionAlgorithm" />
 
-The algorithm to use for encryption.
-
-For example, in AWS, you can use `AES256` or `aws:kms`.
-
-This is only supported in some target environments.
+The algorithm to use for encryption. On AWS, this can be `AES256` or `aws:kms`.
 
 **field type**
 
@@ -184,7 +171,7 @@ string
 
 **examples**
 
-`arn:aws:kms:us-west-2:123456789012:key/1234abcd-12ab-34cd-56ef-1234567890ab` (AWS)
+`aws:kms`
 
 ___
 
@@ -295,8 +282,7 @@ ___
 An array of lifecycle rules to apply to the bucket.
 
 <Callout title="Warning" type="warning">
-Some provider-specific fields in lifecycle rule configurations may be excluded due to the lack
-of an equivalent across all target environments.
+Lifecycle rules are a simplified model, so some Amazon S3 lifecycle options have no equivalent field.
 </Callout>
 
 **field type**
@@ -333,11 +319,6 @@ ___
 
 Specifies the number of days after initiating a multipart upload that the multipart upload must be completed. If the multipart upload is not completed within the specified number of days, the object storage service will abort the multipart upload and delete the parts that were uploaded.
 
-This field is supported by the following target environments:
-
-- AWS (Amazon S3)
-- Google Cloud (Cloud Storage)
-
 **field type**
 
 [abortIncompleteMultipartUploadConfig](#abortincompletemultipartuploadconfig)
@@ -348,10 +329,6 @@ ___
 
 Specifies the date after which objects matching the rule in the bucket will expire.
 This is expected to be an ISO 8601 date string.
-
-This field is supported by the following target environments:
-
-- AWS (Amazon S3)
 
 **field type**
 
@@ -367,12 +344,6 @@ ___
 
 Specifies the number of days after the creation date of an object that the object will expire.
 
-This field is supported by the following target environments:
-
-- AWS (Amazon S3)
-- Google Cloud (Cloud Storage)
-- Azure (Blob Storage)
-
 **field type**
 
 integer
@@ -386,12 +357,6 @@ ___
 <FieldHeading fieldName="noncurrentVersionExpiration" />
 
 Specifies when noncurrent versions of objects in the bucket will expire.
-
-This field is supported by the following target environments:
-
-- AWS (Amazon S3)
-- Google Cloud (Cloud Storage)
-- Azure (Blob Storage)
 
 **field type**
 
@@ -407,13 +372,7 @@ ___
 
 Specifies when noncurrent versions are transitioned to a different storage class.
 Storage classes are simplified to the closest equivalent to `hot`, `cool` and `archive` storage classes,
-this does not give precise control over the exact storage class in target environments with more granular storage classes.
-
-This field is supported by the following target environments:
-
-- AWS (Amazon S3)
-- Google Cloud (Cloud Storage)
-- Azure (Blob Storage)
+this does not give precise control over the exact Amazon S3 storage class.
 
 **field type**
 
@@ -443,13 +402,7 @@ ___
 
 Specifies when objects in the bucket will transition to a different storage class.
 Storage classes are simplified to the closest equivalent to `hot`, `cool` and `archive` storage classes,
-this does not give precise control over the exact storage class in target environments with more granular storage classes.
-
-This field is supported by the following target environments:
-
-- AWS (Amazon S3)
-- Google Cloud (Cloud Storage)
-- Azure (Blob Storage)
+this does not give precise control over the exact Amazon S3 storage class.
 
 **field type**
 
@@ -503,7 +456,7 @@ ___
 
 The storage class to transition noncurrent versions of objects to.
 
-See [Storage Class Mappings](#storage-class-mappings) for more information on how provider-specific storage classes are mapped to the simplified model.
+See [Storage Class Mappings](#storage-class-mappings) for more information on how Amazon S3 storage classes are mapped to the simplified model.
 
 **field type**
 
@@ -533,7 +486,7 @@ ___
 
 The storage class to transition objects to.
 
-See [Storage Class Mappings](#storage-class-mappings) for more information on how provider-specific storage classes are mapped to the simplified model.
+See [Storage Class Mappings](#storage-class-mappings) for more information on how Amazon S3 storage classes are mapped to the simplified model.
 
 **field type**
 
@@ -562,7 +515,7 @@ ___
 <FieldHeading fieldName="destinationBucket" />
 
 The name of the bucket to save server access log files to.
-By default, logs will be saved to the same bucket.
+By default, logs will be saved to the same bucket. Amazon S3 advises against this, as each log write produces more log records, so set a separate destination bucket in the same region and account.
 
 **field type**
 
@@ -599,10 +552,6 @@ The status of versioning for the bucket.
 This can be set to `Enabled` to enable versioning for the bucket, or `Suspended` to suspend versioning.
 When versioning is suspended, new objects will not have versions created, but existing versions will still be retained.
 
-For Google Cloud, `Suspended` is equivalent to a `Disabled` object versioning status with a soft delete status set to `Enabled`.
-
-For Azure Blob Storage, `Suspended` is equivalent to disabling blob versioning for the bucket, which leaves the existing versions intact, see [Azure Blob Storage versioning](https://learn.microsoft.com/en-us/azure/storage/blobs/versioning-overview#enable-or-disable-blob-versioning) for more information.
-
 By default, if versioning configuration is not provided, versioning will be disabled.
 
 **field type**
@@ -637,15 +586,7 @@ ___
 
 The regions to replicate objects in the bucket to.
 
-The region strings are expected to be in the format of the target environment's region identifiers, for example:
-
-- AWS: `us-west-2`
-- Google Cloud `US-WEST2`
-- Azure: `westus2`
-
-<Callout title="Google Cloud Dual-Region Replication" type="warning">
-For Google Cloud, you can only specify a single region to replicate to, as Celerity uses the dual-region replication approach for Google Cloud Storage.
-</Callout>
+The region strings are AWS region identifiers, such as `us-west-2`.
 
 **field type**
 
@@ -682,7 +623,7 @@ ___
 The name of the document to return when a requested object is not found in the bucket.
 This is typically a custom 404 page that you can use to provide a better user experience when a requested object is not found.
 
-For the AWS target environments, this will be used as the error document for the static website hosted in the bucket that is a catch-all for errors beyond 404 not found errors.
+On AWS, this will be used as the error document for the static website hosted in the bucket that is a catch-all for errors beyond 404 not found errors.
 
 **field type**
 
@@ -702,10 +643,8 @@ When a handler links out to a bucket, it will be configured with permissions and
 
 <Callout title="Opting out of the handlers SDK for buckets" type="warning">
 You don't have to use the handlers SDK abstraction for buckets,
-you can also grab the populated configuration directly and interact directly with the SDK for the object storage service for the chosen target environment. Doing so will require application code changes if you decide to switch target environments.
+you can also grab the populated configuration directly and interact directly with the SDK for Amazon S3. Doing so ties your application code to Amazon S3.
 </Callout>
-
-✅ **Available in v0**
 
 [Read more about Celerity Handlers](/docs/framework/applications/resources/celerity-handler)
 
@@ -715,11 +654,7 @@ you can also grab the populated configuration directly and interact directly wit
 
 When a bucket is linked to a queue, the queue will be configured to receive notifications from the bucket for events such as object creation, deletion, and updates. This is useful for making events flow through a queue for processing by handlers in an application where the queue can be used to control the flow of events and ensure that they are processed in a reliable manner.
 
-In cases where you deploy your application to a target environment that is not FaaS-based[^1], a queue will be used to receive notifications from the bucket that the Celerity runtime will poll for events and trigger handlers accordingly.
-
-Which events are delivered (and any object key prefix/suffix filters) is configured with the `celerity.queue.bucket.*` annotations set on the receiving queue.
-
-✅ **Available in v0**
+Which events are delivered (and any object key prefix/suffix filters) is configured with the `celerity.queue.bucket.*` annotations set on the receiving queue. On AWS, S3 event notifications can only be sent to standard SQS queues, so a bucket can not be linked to a queue with `fifo` set to `true`.
 
 [Read more about Celerity Queues](/docs/framework/applications/resources/celerity-queue)
 
@@ -727,9 +662,7 @@ Which events are delivered (and any object key prefix/suffix filters) is configu
 
 When a bucket is linked to a topic, the topic will be configured to receive notifications from the bucket for events such as object creation, deletion, and updates. This is useful for publishing events to a topic that can be subscribed to by consumers such as handlers in applications of the `celerity/consumer` resource type.
 
-Which events are delivered (and any object key prefix/suffix filters) is configured with the `celerity.topic.bucket.*` annotations set on the receiving topic.
-
-✅ **Available in v0**
+Which events are delivered (and any object key prefix/suffix filters) is configured with the `celerity.topic.bucket.*` annotations set on the receiving topic. On AWS, a bucket can not be linked to a topic with `fifo` set to `true`, as S3 event notifications can only be sent to standard SNS topics.
 
 [Read more about Celerity Topics](/docs/framework/applications/resources/celerity-topic)
 
@@ -737,23 +670,13 @@ Which events are delivered (and any object key prefix/suffix filters) is configu
 
 When a bucket is linked to a consumer, the consumer will be configured to receive notifications from the bucket for events such as object creation, deletion, and updates. This is useful for processing events that can then perform actions based on the events received from the bucket.
 
-For FaaS-based target environments, the handlers configured for the consumer are triggered directly by the object storage service's own event notifications (in AWS, an S3 notification configuration targeting the handler function). Because that configuration belongs to the bucket rather than to each consumer, two consumers listening for the same event type on one bucket must narrow to non-overlapping object key prefixes or suffixes.
+On AWS Lambda (`aws-serverless`), the handlers configured for the consumer are triggered directly by an S3 event notification configuration targeting the handler function. That configuration belongs to the bucket and is shared with any queues or topics the bucket is linked to, so notification targets listening for the same event type on one bucket must narrow to non-overlapping object key prefixes or suffixes.
 
-For the AWS (ECS) target environment, the bucket sends its events to Amazon EventBridge, and an EventBridge rule routes them to an SQS queue that the consumer application polls.
+On Amazon ECS (`aws`), the bucket sends its events to Amazon EventBridge, and an EventBridge rule routes them to an SQS queue that the consumer application polls.
 
-To gain greater control over throughput and processing of events, or to deliver the same events to several consumers without that constraint, you can link the bucket to a queue or topic and have the application consume events from there.
-
-✅ **Available in v0**
+To gain greater control over throughput and processing of events, you can link the bucket to a queue and have the application consume events from there. To deliver the same events to several consumers, link the bucket to a topic and have each consumer use the topic as its source.
 
 [Read more about Celerity Consumers](/docs/framework/applications/resources/celerity-consumer)
-
-### `celerity/workflow`
-
-When a bucket is linked to a workflow, a workflow execution will be triggered when an event occurs in the bucket, such as an object being created, deleted, or updated. Workflows are run by the Celerity workflow runtime in every target environment, so an intermediary component is triggered by the bucket event to start the workflow execution by calling the workflow API provided by the Celerity workflow runtime.
-
-🧭 **Vision**
-
-[Read more about Celerity Workflows](/docs/framework/design-notes/celerity-workflow)
 
 ## Examples
 
@@ -923,19 +846,13 @@ resources:
 
 ## Storage Class Mappings
 
-To simplify object lifecycle configuration, the concept of `hot`, `cool` and `archive` storage classes for object transitions is used for a `celerity/bucket` resource. (This is the simplified model provided by Azure Blob Storage)
+To simplify object lifecycle configuration, a `celerity/bucket` resource uses `hot`, `cool` and `archive` storage classes for object transitions. Amazon S3 has a more granular set of storage classes; the following table shows how they map to the simplified model:
 
-Google Cloud Storage and Amazon S3 have more granular sets of storage classes. The following table shows the mapping of storage classes to the simplified model:
-
-| Celerity Bucket Storage Class | Google Cloud Storage | Amazon S3   | Azure Blob Storage |
-| ----------------------------- | -------------------- | ----------- | ------------------ |
-| hot                           |  STANDARD            | STANDARD    |  hot               |
-| cool                          |  NEARLINE            | GLACIER_IR  |  cool              |
-| archive                       |  ARCHIVE             | GLACIER     |  archive           |
-
-<Callout title="Limited support in current v0" type="warning">
-Only Amazon S3 is supported in the current iteration of Celerity v0.
-</Callout>
+| Celerity Bucket Storage Class | Amazon S3 |
+|---|---|
+| hot | STANDARD |
+| cool | GLACIER_IR |
+| archive | GLACIER |
 
 ## Target Environments
 
@@ -943,12 +860,10 @@ This section covers the target environments available today. For how `celerity/b
 
 ### Local Development
 
-✅ **Available in v0**
-
 In the local development environment, object storage is provided by a [minio](https://min.io/) instance running on a container network on the local or CI machine.
-Replication and encryption configuration will be ignored in the local development environment.
+The encryption, CORS, lifecycle, logging, versioning, replication and website configuration of a bucket is not applied in the local development environment.
 
-Bucket notifications are published from the minio instance to a [valkey](https://github.com/valkey-io/valkey) queue on the local or CI machine using the [Redis bucket notification](https://min.io/docs/minio/linux/administration/monitoring/publish-events-to-redis.html) support in minio. The runtime will poll the queue for notifications and trigger handlers in response to bucket events.
+Bucket notifications from the minio instance are relayed to a [valkey](https://github.com/valkey-io/valkey) stream on the local or CI machine, which the runtime reads to trigger handlers in response to bucket events (see [`celerity/consumer`](/docs/framework/applications/resources/celerity-consumer#local-development)).
 
 <Callout title="Note" type="info">
 [valkey](https://github.com/valkey-io/valkey) is also used as the `celerity/queue` and `celerity/topic` implementation in the local development environment, so the same behaviour is mostly reused for bucket notifications.
@@ -960,14 +875,12 @@ Buckets are not encrypted in local & CI environment.
 
 ### AWS
 
-✅ **Available in v0**
-
 In AWS, the `celerity/bucket` resource is implemented using [Amazon S3](https://docs.aws.amazon.com/s3/) buckets.
 
 When replication is enabled, Celerity will create a replication configuration for the bucket with a simple rule to replicate objects to the specified regions.
-A bucket resource will be created in each of the specified regions in the same storage class as the primary bucket.
+A bucket resource will be created in each of the specified regions.
 
-Prefix-based replication is not supported in AWS, so all objects in the bucket will be replicated to the specified regions.
+The simplified replication model has no prefix filter, so all objects in the bucket will be replicated to the specified regions. S3 replication requires versioning to be enabled on the bucket, so set [`versioning`](#versioning) `status` to `Enabled` when you enable replication.
 
 If enabling replication for an existing bucket, you will need to initiate a batch replication job to copy existing objects to the replicated buckets, Celerity (or the underlying S3 service) will not automatically copy existing objects to the replicated buckets.
 
@@ -978,8 +891,6 @@ Configuration specific to a target environment can be defined for `celerity/buck
 This section lists the configuration options that can be set in the `deployTarget.config` object in the app deploy configuration file.
 
 ### AWS Configuration Options
-
-✅ **Available in v0**
 
 #### aws.s3.replication.role
 
@@ -1041,5 +952,3 @@ When not provided, a role to assume will be created automatically when the bucke
   }
 }
 ```
-
-[^1]: FaaS stands for Function-as-a-Service, which is a serverless compute model where applications are composed of functions that are triggered by events. Examples of FaaS include AWS Lambda, Google Cloud Functions and Azure Functions.

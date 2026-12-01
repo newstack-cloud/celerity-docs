@@ -938,6 +938,12 @@ ___
 
 ## Linked From
 
+### `celerity/bucket`
+
+When a bucket is linked to a workflow, a workflow execution will be triggered when an event occurs in the bucket, such as an object being created, deleted, or updated. Workflows are run by the Celerity workflow runtime in every target environment, so an intermediary component is triggered by the bucket event to start the workflow execution by calling the workflow API provided by the Celerity workflow runtime.
+
+[Read more about Celerity buckets](/docs/framework/applications/resources/celerity-bucket)
+
 ### `celerity/vpc`
 
 The VPC is used to place the workflow runtime service in the target environment. A workflow is always deployed as a containerised service, so a VPC link applies to every target environment, with platform-specific behaviour described in the [Target Environments](#target-environments) section.

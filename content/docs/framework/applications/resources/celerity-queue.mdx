@@ -132,7 +132,7 @@ string - Comma-separated list of events
 `created,deleted`
 
 <Callout title="Note" type="info">
-On AWS, the bucket sends events to the queue as S3 event notifications, which have no equivalent of `metadataUpdated`, so it is ignored; the queue receives the `created` events by default.
+On AWS, the bucket sends events to the queue as S3 event notifications, which have no equivalent of `metadataUpdated`, so it is ignored; the queue receives the `created` events by default. S3 event notifications can only be sent to standard queues, so a bucket can not be linked to a queue with `fifo` set to `true`.
 </Callout>
 
 ___

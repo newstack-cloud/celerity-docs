@@ -451,6 +451,12 @@ When updating an existing bucket with replication enabled, Celerity will set a `
 When more than two regions are specified for replication, only the first two regions will be used, as Azure Blob Storage only supports replication to two regions (storage accounts).
 </Callout>
 
+Replication regions would be given as Azure region names, such as `westus2`.
+
+When versioning `status` is `Suspended`, blob versioning would be disabled for the storage account, which leaves existing versions intact (see [Azure Blob Storage versioning](https://learn.microsoft.com/en-us/azure/storage/blobs/versioning-overview#enable-or-disable-blob-versioning)).
+
+Lifecycle rules would map to Blob Storage lifecycle management policies, except for `abortIncompleteMultipartUpload` and `expirationDate`, which have no equivalent. The `hot`, `cool` and `archive` storage classes map directly to the Blob Storage access tiers of the same names.
+
 ## `celerity/queue`
 
 In the Azure environment, a queue is implemented as an [Azure Service Bus queue](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-queues-topics-subscriptions).

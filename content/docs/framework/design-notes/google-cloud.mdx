@@ -296,6 +296,18 @@ When replication is enabled, Celerity will create a dual-region replication conf
 When more than one region is specified for replication, only the first region will be used, as Celerity only supports dual-region replication for Google Cloud Storage buckets.
 </Callout>
 
+Replication regions would be given as Cloud Storage location identifiers, such as `US-WEST2`.
+
+When versioning `status` is `Suspended`, object versioning would be `Disabled` with soft delete `Enabled`.
+
+Lifecycle rules would map to Cloud Storage lifecycle rules, except for `expirationDate`, which has no equivalent. Storage classes would map as follows:
+
+| Celerity Bucket Storage Class | Google Cloud Storage |
+|---|---|
+| hot | STANDARD |
+| cool | NEARLINE |
+| archive | ARCHIVE |
+
 ## `celerity/queue`
 
 In the Google Cloud environment, a queue is either implemented with [Google Cloud Pub/Sub](https://cloud.google.com/pubsub/docs) or [Google Cloud Tasks](https://cloud.google.com/tasks/docs).
