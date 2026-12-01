@@ -176,6 +176,22 @@ On Azure Functions, Azure Functions are deployed for the handlers which are trig
 When the `sourceId` is a Celerity topic, an Azure Service Bus Queue is created to subscribe to the topic to implement a reliable and scalable fan-out approach. The Azure Service Bus Queue will then be configured as a [trigger](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-service-bus-trigger?tabs=python-v2%2Cisolated-process%2Cnodejs-v4%2Cextensionv5&pivots=programming-language-csharp) for the deployed Azure Function(s).
 For other event sources such as data sources or blob storage containers, either a direct trigger is set up for the consumer handlers or an integration with Service Bus is configured to be able to trigger the consumer application functions through Service Bus.
 
+**Configuration mappings.** `celerity/consumer` fields would map to [Service Bus](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-service-bus-trigger), [Cosmos DB](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-cosmosdb) and [Event Hubs](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-event-hubs) triggers for Azure Functions as follows.
+
+N/A means the service has no equivalent setting; — means the field doesn't apply to that source type.
+
+| Celerity Consumer | Service Bus Queue | Cosmos DB trigger | Event Hubs trigger |
+|---|---|---|---|
+| `batchSize` | `maxMessagesBatchSize` (default: `1000`) | `maxItemsPerInvocation` | `maxItemsPerInvocation` |
+| `visibilityTimeout` | N/A | — | — |
+| `waitTimeSeconds` | `maxBatchWaitTime` (default: `00:00:30`, max: `00:02:30`) | — | — |
+| `partialFailures` | N/A | N/A | N/A |
+| `dbStreamId` | — | `{databaseName}:{collectionName}` | — |
+| `dataStreamId` | — | — | A combination of [Event Hubs trigger attributes](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-event-hubs-trigger#attributes) |
+| `startFromBeginning` | — | `startFromBeginning` | N/A |
+
+For Celerity topic sources, `celerity.consumer.deadLetterQueueMaxAttempts` would map to the Service Bus queue's `MaxDeliveryCount` (default: `10`, max: `2000`).
+
 When it comes metrics and tracing for the Azure Functions that process messages, traces and metrics go to Application Insights by default, from which you can export logs, traces and metrics to other tools like Grafana with plugins that use Azure Monitor as a data source.
 [OpenTelemetry for Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/opentelemetry-howto?tabs=otlp-export&pivots=programming-language-csharp) is also supported for some languages, you can use the [`azure.serverless.functions.otel`](#azureserverlessfunctionsotel) deploy configuration option to enable OpenTelemetry for Azure Functions.
 

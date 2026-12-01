@@ -170,6 +170,21 @@ On Cloud Functions, consumer applications are deployed as Google Cloud Functions
 When the `sourceId` is a Celerity topic, a Pub/Sub subscription is created without the need for any intermediary infrastructure.
 For other event sources, direct triggers are set up for the consumer handlers for the configured data store, storage bucket or queue event source.
 
+**Configuration mappings.** `celerity/consumer` fields would map to [Pub/Sub triggers](https://cloud.google.com/functions/docs/calling/pubsub) and [Firestore triggers](https://cloud.google.com/functions/docs/calling/cloud-firestore) for Cloud Functions as follows. Firestore event triggers aren't stream-based, but are the closest analogue to DynamoDB Streams. Google Cloud has no data stream service equivalent to Amazon Kinesis, so `dataStream` sources would not be supported.
+
+N/A means the service has no equivalent setting; — means the field doesn't apply to that source type.
+
+| Celerity Consumer | Pub/Sub | Firestore trigger |
+|---|---|---|
+| `batchSize` | N/A | N/A |
+| `visibilityTimeout` | N/A | — |
+| `waitTimeSeconds` | N/A | — |
+| `partialFailures` | N/A | N/A |
+| `dbStreamId` | — | `{database}(:{collectionGroup})?` (maps to event filters) |
+| `startFromBeginning` | — | N/A |
+
+For Celerity topic sources, the dead letter queue would be a dead letter topic configured for the consumer's subscription, with `celerity.consumer.deadLetterQueueMaxAttempts` mapping to `maxDeliveryAttempts` (default: `5`, min: `5`, max: `100`).
+
 When tracing is enabled, the built-in Google Cloud metrics and tracing offerings will be used to collect traces and metrics for the handlers. Traces and metrics can be collected in to tools like Grafana with plugins that use Google Cloud Trace as a data source. You can export logs and metrics to other tools like Grafana with plugins that use Google Cloud Logging and Monitoring as a data source.
 
 ## `celerity/schedule`
