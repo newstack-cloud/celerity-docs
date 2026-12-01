@@ -6,31 +6,41 @@ description: Celerity Handler resource type
 **`celerity/handler`**
 
 **Spec Version:** `v2026-02-27-draft`  
-**Ecosystem Compatibility:** v0 (Current) / Vision
+**Ecosystem Compatibility:** [v0 (Current) / Vision](/docs/framework/versions)
 
 **blueprint transform:** `celerity-2026-02-27-draft`
 
-<Callout title="Ecosystem Compatibility" type="info">
-- **v0 (Current)**: AWS only, supporting AWS Lambda functions and handlers hosted in the Celerity runtime for containerised deployments to Amazon ECS.
-- **Vision**: Multi-cloud with support for FaaS and containerised environments running the Celerity runtime. Adds Amazon EKS for the AWS deployment target.
-
-Read more about Celerity versions [here](/docs/framework/versions).
-</Callout>
-
-The `celerity/handler` resource type is used to define a handler that can carry out a step in a workflow, process HTTP requests, WebSocket messages, or events from queues/message brokers, scheduled events, or cloud services.
+The `celerity/handler` resource type is used to define a handler that can process HTTP requests, WebSocket messages, or events from queues/message brokers, scheduled events, or cloud services.
 
 Handlers can be deployed to different target environments such as FaaS[^1], containerised environments, or custom servers.
 For containerised and custom server environments, the Celerity runtime is responsible for setting up the appropriate server or polling mechanism to handle incoming requests or messages and route them to the appropriate handler.
 
+## Availability
+
+This page is the full specification for `celerity/handler`. The table shows which parts of it work today on each target environment.
+
+| | [Local development](#local-development) | [AWS Lambda](#aws-serverless) | [Amazon ECS](#aws) | [Amazon EKS](/docs/framework/design-notes/amazon-eks#celerityhandler) | [Cloud Run / GKE](/docs/framework/design-notes/google-cloud#celerityhandler) | [Cloud Functions](/docs/framework/design-notes/google-cloud#cloud-functions-1) | [Container Apps / AKS](/docs/framework/design-notes/azure#celerityhandler) | [Azure Functions](/docs/framework/design-notes/azure#azure-functions-1) |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| [HTTP handlers](#celerityapi--celerityhandler) | ✅ | ✅ | ✅ | 🧭 | 🧭 | 🧭 | 🧭 | 🧭 |
+| [WebSocket handlers](#celerityapi--celerityhandler) | ✅ | ✅ | ✅ | 🧭 | 🧭 | ✖️ | 🧭 | ✖️ |
+| [Schedule handlers](#celerityschedule--celerityhandler) | ✅ | ✅ | ✅ | 🧭 | 🧭 | 🧭 | 🧭 | 🧭 |
+| [Consumer handlers](#celerityconsumer--celerityhandler) | ✅ | ✅ | ✅ | 🧭 | 🧭 | 🧭 | 🧭 | 🧭 |
+| [Links to infrastructure resources](#links-to) | ✅ | ✅ | ✅ | 🧭 | 🧭 | 🧭 | 🧭 | 🧭 |
+| [Node.js and Python runtimes](#supported-runtimes) | ✅ | ✅ | ✅ | 🧭 | 🧭 | 🧭 | 🧭 | 🧭 |
+| [OS-only runtimes](#supported-runtimes) | ✅ | ✅ | ✅ | 🧭 | 🧭 | ✖️ | 🧭 | 🧭 |
+| [VPC placement](#celerityvpc) | — | ✅ | — | — | — | 🧭 | — | 🧭 |
+
+✅ Available · 🧭 [Vision](/docs/framework/versions#the-vision---where-celerity-could-go), not yet committed · ✖️ The target platform can't support this · — Doesn't apply to this target
+
+Columns marked 🧭 link to [target design notes](/docs/framework/design-notes#target-environments), which describe how `celerity/handler` is likely to work on targets that are not available yet.
+
+Spec fields that are not in the table, such as `memory`, `timeout` and `environmentVariables`, work wherever handlers are available, except where their own description notes a limitation on a specific target. VPC placement applies to handlers deployed as functions; on containerised targets, handlers run in the application's Celerity runtime and use the application's VPC placement.
+
+Handlers can also be used as steps in a [workflow](/docs/framework/design-notes/celerity-workflow) and as [channel](/docs/framework/design-notes/celerity-channel) handlers. Both resource types are in the design notes, which document their handler annotations.
+
 ## Specification
 
 The specification is the structure of the resource definition that comes under the `spec` field of the resource in a blueprint.
-
-<Callout title="Feature Availability" type="info">
-- ✅ **Available in v0** - Features currently supported
-- 🔄 **Planned for v0** - Features coming in future v0 evolution
-- 🧭 **Vision** - Part of the vision for Celerity, not yet committed
-</Callout>
 
 <Callout title="Configuration Inheritance" type="info">
 Most handler spec fields can be inherited from a linked [`celerity/handlerConfig`](/docs/framework/applications/resources/celerity-handler-config) resource or from [`metadata.sharedHandlerConfig`](#sharing-handler-configuration) in the blueprint. When a field is set at multiple levels, the handler spec takes highest priority, followed by the linked handlerConfig, then the shared config, then defaults. Only `handler` is always required on every handler resource; all other fields can be inherited.
@@ -57,8 +67,6 @@ In an OS-only runtime, this is expected to be a directory containing the handler
 
 This field can be inherited from a linked `celerity/handlerConfig` or `metadata.sharedHandlerConfig` and must be provided at some level.
 
-✅ **Available in v0**
-
 **type**
 
 string
@@ -72,8 +80,6 @@ string
 The name of the handler function that will be loaded by the runtime.
 In an OS-only runtime, this is expected to be the name of the handler binary.
 
-✅ **Available in v0**
-
 **type**
 
 string
@@ -84,15 +90,13 @@ string
 
 ### runtime
 
-The Celerity runtime identifier for this handler (e.g. `nodejs24.x`, `python3.13.x`, `os-only.debian13`). This is a portable identifier: the CLI maps it to a local runtime image for development, and the Celerity deploy engine maps it to the target platform's concrete runtime (AWS Lambda, Azure Functions, Google Cloud Functions). See [Runtimes](#runtimes) for the full list of supported Celerity runtime identifiers and how they map to each target.
+The Celerity runtime identifier for this handler (e.g. `nodejs24.x`, `python3.13.x`, `os-only.debian13`). This is a portable identifier: the CLI maps it to a local runtime image for development, and the Celerity deploy engine maps it to the target platform's concrete runtime, such as an AWS Lambda runtime. See [Runtimes](#runtimes) for the full list of supported Celerity runtime identifiers and how they map to each target.
 
 This field can be inherited from a linked `celerity/handlerConfig` or `metadata.sharedHandlerConfig`.
 
 <Callout title="Using multiple runtimes in an application" type="warning">
 When deploying your application to containerised or custom server environments, it is **not** possible to use different runtimes for different handlers in the same application.
 </Callout>
-
-✅ **Available in v0**
 
 **type**
 
@@ -108,8 +112,6 @@ The amount of memory available to the handler at runtime. The default value is 5
 This value is used to configure the amount of memory available to the handler in a FaaS[^1] target environment. In containerised or custom server environments, the highest value across all handlers will be used as a guide to configure the memory available to the runtime.
 
 The minimum and maximum values available depend on the target environment.
-
-✅ **Available in v0**
 
 **type**
 
@@ -130,8 +132,6 @@ This defaults to 30 seconds.
 
 The minimum and maximum values available depend on the target environment.
 
-✅ **Available in v0**
-
 **type**
 
 `integer`
@@ -145,8 +145,6 @@ The minimum and maximum values available depend on the target environment.
 Whether or not to enable tracing for the handler.
 The tracing behaviour will vary depending on the target environment.
 Tracing is not enabled by default.
-
-✅ **Available in v0**
 
 **type**
 
@@ -164,8 +162,6 @@ When a Celerity application is deployed to containerised or custom server enviro
 <Callout title="Warning" type="warning">
 If you define an environment variable with the same key in multiple handlers, the value of the environment variable will be taken from the last handler that is loaded by the runtime.
 </Callout>
-
-✅ **Available in v0**
 
 **type**
 
@@ -202,8 +198,6 @@ The following are a set of annotations that activate a link that can be used to 
 
 Enables the handler to respond to HTTP requests for a Celerity API.
 
-✅ **Available in v0**
-
 **type**
 
 boolean
@@ -212,8 +206,6 @@ ___
 <FieldHeading fieldName="celerity.handler.http.method" />
 
 The HTTP method that the handler will respond to.
-
-✅ **Available in v0**
 
 **type**
 
@@ -235,8 +227,6 @@ The HTTP path that the handler will respond to, this can include path parameters
 Path parameters are defined using curly braces `{}`.
 For example, when defining a path parameter for an order ID, the path could be `/orders/{order_id}`.
 Wildcard paths are supported to capture multiple path segments after a prefix such as `/{proxy+}` or `/api/v1/{proxy+}`.
-
-✅ **Available in v0**
 
 **type**
 
@@ -262,8 +252,6 @@ ___
 
 Enables the handler to respond to WebSocket messages for a Celerity API.
 
-✅ **Available in v0**
-
 **type**
 
 boolean
@@ -275,8 +263,6 @@ The route that the handler will respond to for WebSocket messages.
 This is the value of the configured `routeKey` of a WebSocket API.
 
 A WebSocket API comes with predefined connection life cycle route keys and a default route key to fall back to  `$connect`, `$disconnect`, and `$default`.
-
-✅ **Available in v0**
 
 **type**
 
@@ -304,8 +290,6 @@ This is only supported for HTTP handlers, WebSockets are authenticated at the co
 When multiple guards are specified, they execute in order and all must pass.
 Claims from all passing guards are accumulated and namespaced by guard name in `request.auth`.
 
-✅ **Available in v0**
-
 **type**
 
 string
@@ -320,8 +304,6 @@ ___
 Marks the handler as public, opting it out of authentication even when a default guard is configured for the linked `celerity/api` resource.
 This is only supported for HTTP handlers, WebSockets are authenticated at the connection level.
 
-✅ **Available in v0**
-
 **type**
 
 boolean
@@ -331,8 +313,6 @@ ___
 
 The name of the custom auth guard that should use this handler to validate incoming requests or messages.
 The guard must be defined in the linked `celerity/api` resource.
-
-✅ **Available in v0**
 
 **type**
 
@@ -350,8 +330,6 @@ This is only required when there is ambiguity where a handler is linked from mul
 You should avoid using the same `linkSelector` for multiple schedules to avoid associating the wrong handler with a schedule, instead, it is best to be specific
 in selecting the handler to associate with a schedule.
 
-✅ **Available in v0**
-
 **type**
 
 boolean
@@ -364,8 +342,6 @@ ___
 Marks the handler to be used with a consumer for incoming messages from a queue or message broker.
 This is only required when there is ambiguity where a handler is linked to any combination of consumers, apis or schedules. If the handler is only linked to consumers, this annotation is not required and the default behaviour is to use the handler with the consumer.
 
-✅ **Available in v0**
-
 **type**
 
 boolean
@@ -376,85 +352,9 @@ Specifies a route or event type that the handler will respond to when processing
 
 If you want to set a default handler to fall back to when there is no specific route match, you must include this annotation for the default handler and set its value to `$default`.
 
-✅ **Available in v0**
-
 **type**
 
 string
-
-### `celerity/workflow` 🔗 `celerity/handler`
-
-<FieldHeading fieldName="celerity.handler.workflow" />
-
-Marks the handler to be used as a step in a workflow; a step in this context is a state of type `executeStep` in a workflow.
-This is only required when there is ambiguity where a handler is linked from multiple resources in a blueprint (e.g. a consumer, API and workflow). If the handler is only linked to a workflow, this annotation is not required and the default behaviour is to use the handler with the workflow.
-
-🧭 **Vision**
-
-**type**
-
-boolean
-
-___
-
-<FieldHeading fieldName="celerity.handler.workflow.state" />
-
-The unique name of the state that the handler will be used to execute in the workflow.
-The state in the workflow must be of the `executeStep` type.
-
-🧭 **Vision** - This annotation is applicable for workflow applications in all target environments.
-
-**type**
-
-string
-
-### `celerity/channel` 🔗 `celerity/handler`
-
-The following are a set of annotations that configure a handler to process messages received on a channel and hook into channel events when linked from a `celerity/channel` resource.
-
-<FieldHeading fieldName="celerity.handler.channel" />
-
-Indicates that this handler is a channel handler that processes messages or hooks into channel events.
-
-🔮 **Future vision**
-
-**type**
-
-boolean
-
-**default value**
-
-`false`
-___
-
-<FieldHeading fieldName="celerity.handler.channel.event" />
-
-The channel event that this handler responds to.
-
-🔮 **Future vision**
-
-**type**
-
-string
-
-**allowed values**
-
-`"subscribe"` | `"unsubscribe"` | `"message"`
-
-| Event | When | Handler can... |
-|---|---|---|
-| `subscribe` | Client requests subscription (after auth guard passes) | Accept/reject with custom authz logic, run side effects |
-| `unsubscribe` | Client unsubscribes or disconnects | Run cleanup, analytics |
-| `message` | Message published to the channel | Transform, filter, persist, or enrich before broadcast |
-
-The `subscribe` handler's return value determines whether the subscription is accepted. This is the **authz** hook — the auth guard on the channel resource handles **authn**, and the subscribe handler adds application-specific authorisation (e.g. checking org membership in a database).
-
-If no handler is linked, the channel works with just the auth guard — subscriptions are auto-accepted after authn.
-
-**default value**
-
-`$default`
-___
 
 ### `celerity/vpc` 🔗 `celerity/handler`
 
@@ -462,8 +362,6 @@ ___
 
 The type of subnet that the handler will be deployed to in a VPC.
 This is only considered for some serverless target environments where functions can be placed in specific subnets of a VPC (such as AWS Lambda); it has no effect on other targets. See [how subnet types for handlers work in serverless environments](/docs/framework/applications/resources/celerity-vpc#subnet-placement-in-serverless-environments) for the per-target behaviour and the reasoning behind the default.
-
-✅ **Available in v0**
 
 **type**
 
@@ -486,7 +384,7 @@ Setting this to `internet` or a CIDR list in a VPC that provides no outbound pat
 
 This does not affect what the handler can reach *inside* the VPC, which is determined by the handler's links.
 
-✅ **Available in v0**
+Like `celerity.handler.vpc.subnetType`, this only applies to handlers deployed as functions. It has no effect on containerised targets such as Amazon ECS, where handlers run in the application's Celerity runtime and outbound access is set for the application as a whole.
 
 **type**
 
@@ -516,9 +414,7 @@ string
 
 `arn:aws:lambda:us-east-2:123456789012:function:example-handler-v1` (AWS Serverless)
 
-`projects/123456789/locations/us-east1/functions/example-handler-v1` (Google Cloud Serverless)
-
-`example-handler-v1` (Custom Server or Containerised Environment)
+`example-handler-v1` (Containerised Environment)
 
 ## Linked From
 
@@ -526,15 +422,11 @@ string
 
 When a handler is linked from an API, it will be used to respond to incoming HTTP requests or WebSocket messages. The configuration defined in the handler annotations determines the behaviour of the handler in respect to the API.
 
-✅ **Available in v0**
-
 [Read more about Celerity APIs](/docs/framework/applications/resources/celerity-api)
 
 ### `celerity/schedule`
 
 When a handler is linked from a schedule, it will be invoked by the scheduled trigger. The configuration defined in the handler annotations determines the behaviour of the handler in respect to the schedule.
-
-✅ **Available in v0**
 
 [Read more about Celerity schedules](/docs/framework/applications/resources/celerity-schedule)
 
@@ -542,27 +434,7 @@ When a handler is linked from a schedule, it will be invoked by the scheduled tr
 
 When a handler is linked to a consumer, it will be used to process messages received from the external queue, message broker or other event source connected to or defined in the consumer. The configuration defined in the handler annotations determines the behaviour of the handler in respect to the consumer.
 
-✅ **Available in v0**
-
 [Read more about Celerity consumers](/docs/framework/applications/resources/celerity-consumer)
-
-### `celerity/channel`
-
-When a handler is linked from a channel, it processes messages received on the channel or hooks into channel events. The handler annotations `celerity.handler.channel` and `celerity.handler.channel.event` determine which event the handler responds to (`subscribe`, `unsubscribe`, or `message`).
-
-The `subscribe` handler acts as an authz hook — the auth guard on the channel resource handles authn, and the subscribe handler adds application-specific authorisation. If no handler is linked, the channel works with just the auth guard.
-
-🔮 **Future vision**
-
-[Read more about Celerity channels](/docs/framework/design-notes/celerity-channel)
-
-### `celerity/workflow`
-
-When a handler is linked to a workflow, it will be used to execute a step in the workflow. The configuration defined in the handler annotations determines the behaviour of the handler in respect to the workflow. Handlers used for workflow steps are loaded into the container of the Celerity workflow runtime, which is deployed with the containerised `aws`, `gcloud` or `azure` target environment, and must be idempotent as they can be invoked more than once for the same step ([read more](/docs/framework/design-notes/celerity-workflow#execution-guarantees)).
-
-🧭 **Vision** - This link is applicable for workflow applications in all target environments.
-
-[Read more about Celerity workflows](/docs/framework/design-notes/celerity-workflow)
 
 ### `celerity/vpc`
 
@@ -571,8 +443,6 @@ When handlers are a part of a containerised or custom server application, the VP
 
 A handler is also placed in a VPC when the `celerity/api`, `celerity/consumer` or `celerity/schedule` it is linked to is placed in one. See [placing an application component in a VPC](/docs/framework/applications/resources/celerity-vpc#placing-an-application-component-in-a-vpc).
 A direct link from a `celerity/vpc` to the handler takes precedence over any inherited placement, and a handler belongs to at most one VPC.
-
-✅ **Available in v0**
 
 [Read more about Celerity VPCs](/docs/framework/applications/resources/celerity-vpc)
 
@@ -587,8 +457,6 @@ You don't have to use the handlers SDK abstraction for queues,
 you can also grab the populated configuration directly and interact directly with the SDK for the queue service for the chosen target environment. Doing so will require application code changes if you decide to switch target environments.
 </Callout>
 
-✅ **Available in v0**
-
 [Read more about Celerity queues](/docs/framework/applications/resources/celerity-queue)
 
 ### `celerity/topic`
@@ -600,15 +468,11 @@ You don't have to use the handlers SDK abstraction for topics,
 you can also grab the populated configuration directly and interact directly with the SDK for the pub/sub or messaging service for the chosen target environment. Doing so will require application code changes if you decide to switch target environments.
 </Callout>
 
-✅ **Available in v0**
-
 [Read more about Celerity topics](/docs/framework/applications/resources/celerity-topic)
 
 ### `celerity/datastore`
 
 When a handler links out to a NoSQL data store, it will be configured with permissions and environment variables that enable the handler to interact with the data store. If a secret store is associated with the handler or the application that it is a part of, the data store configuration will be added to the secret store instead of environment variables. You can use guides and templates to get an intuition for how to source the configuration and interact with data store services using SDKs or libraries for the NoSQL data store service for the chosen target environment.
-
-✅ **Available in v0**
 
 [Read more about Celerity datastores](/docs/framework/applications/resources/celerity-datastore)
 
@@ -616,11 +480,9 @@ When a handler links out to a NoSQL data store, it will be configured with permi
 
 When a handler links out to an SQL database, it will be configured with permissions and environment variables that enable the handler to interact with the data store. If a secret store is associated with the handler or the application that it is a part of, the SQL database configuration will be added to the secret store instead of environment variables. You can use guides and templates to get an intuition for how to source the configuration and interact with SQL databases using SDKs or libraries for the SQL database service for the chosen target environment.
 
-✅ **Available in v0**
-
 The Celerity SDK provides a credentials provider (`getSqlDatabaseConnectionConfig`) for use with any SQL library and an optional knex.js connection factory (`createKnexClient`) with managed connection pooling. For AWS serverless deployments, RDS Proxy is automatically provisioned to handle connection pooling for Lambda functions.
 
-When the SQL database has `authMode: "iam"`, the handler's execution identity (Lambda role, service account, or managed identity) is automatically granted the IAM permissions required for token-based database authentication on the target cloud provider.
+When the SQL database has `authMode: "iam"`, the handler's execution identity (the Lambda execution role or the ECS task role) is automatically granted the IAM permissions required for token-based database authentication.
 
 [Read more about Celerity SQL databases](/docs/framework/applications/resources/celerity-sql-database)
 
@@ -633,9 +495,6 @@ You don't have to use the handlers SDK abstraction for buckets,
 you can also grab the populated configuration directly and interact directly with the SDK for the object storage service for the chosen target environment. Doing so will require application code changes if you decide to switch target environments.
 </Callout>
 
-
-✅ **Available in v0**
-
 [Read more about Celerity buckets](/docs/framework/applications/resources/celerity-bucket)
 
 ### `celerity/cache`
@@ -647,30 +506,13 @@ Redis 7.2.4 was the last open-source version of Redis before the Redis Labs lice
 Celerity supports cache services that are compatible with the Redis 7.2.4 API.
 </Callout>
 
-✅ **Available in v0**
-
 The Celerity SDK provides a cache abstraction (`createCacheClient`) covering all core Redis data structures (strings, hashes, lists, sets, sorted sets), atomic counters, transactions and a credentials provider for direct Redis client access.
 
 [Read more about Celerity caches](/docs/framework/applications/resources/celerity-cache)
 
-### `celerity/workflow`
-
-When a handler links out to a workflow, it will be configured with permissions and environment variables that enable the handler to trigger the workflow. If a secret store is associated with the handler or the application that it is a part of, the workflow configuration will be added to the secret store instead of environment variables. You can use guides and templates to get an intuition for how to source the configuration and trigger the workflow using the handlers SDK.
-
-<Callout title="Opting out of the handlers SDK for workflows" type="info">
-You don't have to use the handlers SDK abstraction for workflows,
-you can also grab the populated configuration directly and call the workflow API of the [Celerity workflow runtime](/docs/framework/design-notes/celerity-workflow) yourself. Workflows are run by the Celerity workflow runtime in every target environment that supports workflows, so this does not tie your application code to a specific target environment.
-</Callout>
-
-🧭 **Vision** - This link is applicable for workflow applications in all target environments.
-
-[Read more about Celerity workflows](/docs/framework/design-notes/celerity-workflow)
-
 ### `celerity/config`
 
 When a handler links out to a secret and configuration store, it will be configured with permissions and environment variables that will enable the handler to fetch secrets and configuration. These values will be fetched and passed into your handlers when they are created with the handlers SDK.
-
-✅ **Available in v0**
 
 [Read more about Celerity config](/docs/framework/applications/resources/celerity-config)
 
@@ -679,8 +521,6 @@ When a handler links out to a secret and configuration store, it will be configu
 When a handler links out to a handler config resource, it inherit the shared configuration
 defined in the handler config resource. This is useful for sharing common values such as runtime, memory, timeout
 and environment variables.
-
-✅ **Available in v0**
 
 [Read more about Celerity handler config](/docs/framework/applications/resources/celerity-handler-config)
 
@@ -2060,28 +1900,17 @@ The Celerity runtime identifier is resolved to a concrete runtime in each enviro
 | Local development | Celerity CLI (`celerity dev run`) | Celerity runtime container image (`ghcr.io/newstack-cloud/celerity-runtime-python-3-13`) | Celerity runtime container image (`ghcr.io/newstack-cloud/celerity-runtime-os-only-debian-13`) |
 | AWS Lambda | Celerity deploy engine | Lambda runtime `python3.13` | Lambda custom runtime `provided.al2023` |
 | AWS containerised (ECS) | Celerity deploy engine | Celerity runtime container image | Celerity runtime container image |
-| AWS containerised (EKS) | Celerity deploy engine | Celerity runtime container image (🧭 Vision) | Celerity runtime container image (🧭 Vision) |
-| Google Cloud Functions | Celerity deploy engine | `python313` (🧭 Vision) | Not supported |
-| Google Cloud containerised (Cloud Run/GKE) | Celerity deploy engine | Celerity runtime container image (🧭 Vision) | Celerity runtime container image (🧭 Vision) |
-| Azure Functions | Celerity deploy engine | Python 3.13 worker or custom handler (🧭 Vision) | Custom handler (🧭 Vision) |
-| Azure containerised (Container Apps/AKS) | Celerity deploy engine | Celerity runtime container image (🧭 Vision) | Celerity runtime container image (🧭 Vision) |
 
 The Celerity deploy engine chooses the closest available runtime on each target platform. If a target doesn't support the exact version, it falls back to the nearest supported version and surfaces a warning during `celerity deploy`.
 
-<Callout title="Google Cloud Functions and OS-only runtimes" type="warning">
-Google Cloud Functions does not offer a custom-runtime mechanism, so OS-only runtimes, where a pre-compiled handler binary is uploaded and executed directly, can not be deployed there. Languages that compile ahead of time are supported (Go to a native binary, .NET to bytecode on a virtual machine), but the platform builds your handler from source rather than running a binary you provide.
-</Callout>
-
-<Callout title="Azure Functions and OS-only runtimes" type="info">
-Azure Functions do not support OS-only runtimes in the same way as the Celerity runtime and AWS Lambda. Azure Functions do support custom handlers that are compiled light-weight HTTP servers that run in the Azure Functions runtime environment. Celerity will map OS-only runtime identifiers (`os-only.*`) to custom handlers in Azure Functions.
-</Callout>
+For how runtime identifiers would map on envisioned target environments, see the design notes for [Amazon EKS](/docs/framework/design-notes/amazon-eks#celerityhandler), [Google Cloud](/docs/framework/design-notes/google-cloud#runtime-mapping) and [Azure](/docs/framework/design-notes/azure#runtime-mapping).
 
 <Callout title="OS-only handler binary compatibility" type="warning">
 The operating system in the table above describes the runtime image Celerity publishes for local development and containerised targets, not every environment your handler binary may run in — an OS-only runtime maps to each target platform's own custom-runtime mechanism, which may use a different base OS (AWS Lambda custom runtimes are Amazon Linux based, for example). Statically link your handler binary, or build it against the oldest glibc across the targets you deploy to.
 </Callout>
 
 <Callout title="Overriding the mapped runtime" type="info">
-🧭 **Vision** — For edge cases where you need a specific target-platform runtime version that differs from the default mapping, you would be able to override it in the [app deploy configuration](/docs/cli/app-deploy-configuration) via a target-specific key (e.g. `aws.lambda.<handlerName>.runtime`). This override is planned and not yet available in v0.
+Overriding the mapped runtime is not available. Being able to set a specific target-platform runtime version that differs from the default mapping, through a target-specific key in the [app deploy configuration](/docs/cli/app-deploy-configuration) (e.g. `aws.lambda.<handlerName>.runtime`), is part of the [vision](/docs/framework/versions#the-vision---where-celerity-could-go).
 </Callout>
 
 ## Target Environments
@@ -2090,57 +1919,42 @@ This section covers the target environments available today. For how `celerity/h
 
 ### Local Development
 
-✅ **Available in v0**
-
 In the local development environment, handlers are loaded into the Celerity runtime in a single process.
 Depending on links and configuration, the handler will be wired up to the appropriate HTTP route, WebSocket route, event source, stream or scheduled trigger.
 In the local development environment, event sources and datastore streams will flow through Valkey, either as a message sent directly to a stream consumed by the Celerity runtime or to a pub/sub channel in Valkey that the Celerity runtime will be subscribed to indirectly through a stream. Events to trigger handlers are configured through the [`celerity/consumer`](/docs/framework/applications/resources/celerity-consumer#local-development) resource type.
 
 ### AWS
 
-✅ **Available in v0** for ECS-backed deployments.
-
-🧭 **Vision** for [EKS-backed deployments](/docs/framework/design-notes/amazon-eks).
-
-In the AWS environment, handlers are loaded into the Celerity runtime in a single process.
+In the AWS environment, handlers are loaded into the Celerity runtime in a single process, deployed to [Amazon ECS](https://aws.amazon.com/ecs/).
 Depending on links and configuration, the handler will be wired up to the appropriate HTTP route, WebSocket route, event source, stream or scheduled trigger.
 SQS queues are polled directly by the runtime, which forwards messages to the handler. Other event sources reach the runtime through glue components that deliver to an SQS queue the application polls, such as an Amazon EventBridge Pipe for Kinesis and DynamoDB streams or an EventBridge rule for bucket events. The Celerity runtime works in tandem with the [Bluelink deploy engine](https://bluelink.dev/docs/bluelink/overview) to make sure that handlers are wired up correctly to the event sources even when there is no direct connection between the application running in the Celerity runtime and the event source.
 
 ### AWS Serverless
-
-✅ **Available in v0**
 
 In the AWS Serverless environment, handlers are deployed as AWS Lambda functions.
 Depending on links and configuration, the handler will be wired up to the appropriate HTTP route, WebSocket route, event source, stream or scheduled trigger.
 HTTP and WebSocket handlers will be wired up to API Gateway, event sources such as DynamoDB Streams and S3 will be wired up to the Lambda function directly.
 For scheduled triggers, Amazon EventBridge rules will be configured to trigger the Lambda function at the specified schedule.
 For queues, SQS queues will be configured as triggers for the Lambda function.
-🧭 **Vision** - Workflows are not available yet. In their [current design](/docs/framework/design-notes/celerity-workflow#serverless-target-environments), they could not be deployed to the AWS Serverless target environment, so handlers used as steps in a workflow would be deployed with the `aws` target, loaded into the container of the Celerity workflow runtime.
 
 ## Timeouts and long-running tasks
 
 In a Serverless environment, the maximum execution time for a handler is limited.
-Often, there are tasks that require more time to complete than the maximum timeout allowed by FaaS providers. In such cases, you can choose to deploy your application to the containerised alternative for your chosen cloud provider.
-
-🧭 **Vision** - In the [current design](/docs/framework/design-notes/celerity-workflow) for workflows, handlers used as steps in a `celerity/workflow` would not be subject to FaaS timeout limits, as they would always run in the container of the Celerity workflow runtime, deployed with a containerised target environment. Timeouts could still be defined for individual steps, with limits a lot higher than those of FaaS providers. The workflow runtime would store execution state in a PostgreSQL database, see [Execution Store](/docs/framework/design-notes/celerity-workflow#execution-store).
+Often, there are tasks that require more time to complete than the maximum timeout allowed by FaaS providers. In such cases, you can choose to deploy your application to Amazon ECS with the `aws` target instead.
 
 <table>
     <thead>
         <tr>
             <th>Celerity Runtime Maximum Timeout</th>
             <th>AWS Lambda Maximum Timeout</th>
-            <th>Google Cloud Functions Maximum Timeout</th>
-            <th>Azure Functions Maximum Timeout</th>
         </tr>
     </thead>
     <tbody>
         <tr>
-            <td>Unlimited when backed by self-managed VMs; otherwise, the timeout limit of a "serverless" container service (e.g. AWS Fargate or Google Cloud Run).</td>
+            <td>No platform limit on Amazon ECS, whether backed by EC2 or Fargate; the handler's own <code>timeout</code> applies. HTTP requests are also subject to the idle timeout of the load balancer in front of the API.</td>
             <td>900 seconds (15 minutes)</td>
-            <td>3600 seconds (60 minutes)</td>
-            <td>230 seconds for HTTP triggered functions, no maximum execution time-out is defined for functions that are triggered by other means.</td>
         </tr>
     </tbody>
 </table>
 
-[^1]: Function-as-a-Service such as AWS Lambda, Google Cloud Functions, and Azure Functions.
+[^1]: Function-as-a-Service, such as AWS Lambda.

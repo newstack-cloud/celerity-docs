@@ -53,6 +53,10 @@ For a Fargate-backed cluster, in production app environments, the pod for the AP
 
 A sidecar [ADOT collector](https://aws-otel.github.io/docs/getting-started/collector) container is deployed in the pod with the API to collect traces and metrics for the application, this will take up a small portion of the memory and CPU allocated to the API. Traces are only collected when tracing is enabled for the API.
 
+## `celerity/handler`
+
+On Amazon EKS, handlers would be loaded into the Celerity runtime in a single process, as they are on Amazon ECS. Celerity [runtime identifiers](/docs/framework/applications/resources/celerity-handler#runtimes) would map to the same Celerity runtime container images as on Amazon ECS, for both language and OS-only runtimes.
+
 ## `celerity/consumer`
 
 When a consumer application is first deployed to EKS, a new cluster is created for the application unless you specify an existing cluster to use in the deploy configuration.

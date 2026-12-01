@@ -96,13 +96,32 @@ Azure API Management supports WebSocket APIs where the upstream backend is itsel
 
 On Container Apps and AKS, handlers are loaded into the Celerity runtime in a single process.
 Depending on links and configuration, the handler will be wired up to the appropriate HTTP route, WebSocket route, event source, stream or scheduled trigger.
-Azure Queue Storage queues will be wired up directly to the application in the runtime that will forward messages to the handler, other event sources will have some glue components such as a Queue Storage queue that the application will poll for events. The Celerity runtime works in tandem with the [Bluelink deploy engine](https://bluelink.dev/docs/bluelink/overview) to make sure that handlers are wired up correctly to the event sources even when there is no direct connection between the application running in the Celerity runtime and the event source.
+Azure Service Bus queues will be wired up directly to the application in the runtime that will forward messages to the handler, other event sources will have some glue components such as a Service Bus queue that the application will poll for events. The Celerity runtime works in tandem with the [Bluelink deploy engine](https://bluelink.dev/docs/bluelink/overview) to make sure that handlers are wired up correctly to the event sources even when there is no direct connection between the application running in the Celerity runtime and the event source.
 
 ### Azure Functions
 
 On Azure Functions, handlers are deployed as Azure Functions.
-Depending on links and configuration, the handler will be wired up to the appropriate HTTP route, WebSocket route, event source, stream or scheduled trigger.
-HTTP handlers will be wired up to Azure API Management, event sources such as Azure Event Hubs, Azure Blob Storage and Azure Queue Storage will be wired up to the Azure Function directly. For scheduled triggers, a timer trigger is configured for the function. For queues, Azure Queue Storage queues will be configured as triggers for the Azure Function. Workflows can not be deployed to the Azure Serverless target environment, so handlers used as steps in a workflow are deployed with the `azure` target, loaded into the container of the Celerity workflow runtime ([read more](/docs/framework/design-notes/celerity-workflow#serverless-target-environments)).
+Depending on links and configuration, the handler will be wired up to the appropriate HTTP route, event source, stream or scheduled trigger.
+HTTP handlers will be wired up to Azure API Management, event sources such as Azure Event Hubs, Azure Blob Storage and Azure Service Bus will be wired up to the Azure Function directly. For scheduled triggers, a timer trigger is configured for the function. For queues, Azure Service Bus queues will be configured as triggers for the Azure Function. Workflows can not be deployed to the Azure Serverless target environment, so handlers used as steps in a workflow are deployed with the `azure` target, loaded into the container of the Celerity workflow runtime ([read more](/docs/framework/design-notes/celerity-workflow#serverless-target-environments)).
+
+<Callout title="Warning" type="warning">
+Azure Functions do not support WebSocket APIs, meaning handlers linked from WebSocket APIs can not be deployed to Azure Functions.
+</Callout>
+
+The maximum timeout for an HTTP-triggered Azure Function is 230 seconds; no maximum execution time-out is defined for functions that are triggered by other means. For handlers that need to run longer, Container Apps or AKS would be the alternative.
+
+### Runtime mapping
+
+Celerity [runtime identifiers](/docs/framework/applications/resources/celerity-handler#runtimes) would map to Azure as follows.
+
+| Environment | Example for `python3.13.x` | Example for `os-only.debian13` |
+|---|---|---|
+| Container Apps and AKS | Celerity runtime container image | Celerity runtime container image |
+| Azure Functions | Python 3.13 worker or custom handler | Custom handler |
+
+<Callout title="Azure Functions and OS-only runtimes" type="info">
+Azure Functions do not support OS-only runtimes in the same way as the Celerity runtime and AWS Lambda. Azure Functions do support custom handlers that are compiled light-weight HTTP servers that run in the Azure Functions runtime environment. Celerity would map OS-only runtime identifiers (`os-only.*`) to custom handlers in Azure Functions.
+</Callout>
 
 ## `celerity/consumer`
 

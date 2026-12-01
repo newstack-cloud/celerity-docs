@@ -108,6 +108,30 @@ string
 
 `public` - When a VPC links to a workflow, the load balancer for the workflow will be deployed to a public subnet.
 
+### `celerity/workflow` 🔗 `celerity/handler`
+
+The following annotations are set on the handlers that a workflow links to.
+
+<FieldHeading fieldName="celerity.handler.workflow" />
+
+Marks the handler to be used as a step in a workflow; a step in this context is a state of type `executeStep` in a workflow.
+This is only required when there is ambiguity where a handler is linked from multiple resources in a blueprint (e.g. a consumer, API and workflow). If the handler is only linked to a workflow, this annotation is not required and the default behaviour is to use the handler with the workflow.
+
+**type**
+
+boolean
+
+___
+
+<FieldHeading fieldName="celerity.handler.workflow.state" />
+
+The unique name of the state that the handler will be used to execute in the workflow.
+The state in the workflow must be of the `executeStep` type.
+
+**type**
+
+string
+
 ## Outputs
 
 Outputs are computed values that are accessible via the `{resourceName}.spec.*` field accessor in a blueprint substitution.
@@ -352,6 +376,8 @@ If the state runs for longer than the timeout, the state will fail with the `Tim
 
 This field is optional for the `executeStep` state type.
 The field can not be used with any other state types.
+
+As step handlers always run in the container of the Celerity workflow runtime, they are not subject to the timeout limits of FaaS providers, so step timeouts can be set a lot higher than the maximum timeout of a serverless function.
 
 **field type**
 
@@ -612,7 +638,7 @@ When a branch transitions to a success state, only that branch will terminate as
 State types that are allowed in a parallel branch are `executeStep`, `pass`, `wait`, `decision`, `failure`, and `success`. Nested parallel states are **not** supported.
 
 <Callout title="State names" type="warning">
-State names must be unique within the entire workflow definition so that handlers can be wired up to the correct states via [workflow to handler link annotations](/docs/framework/applications/resources/celerity-handler#celerityworkflow--celerityhandler).
+State names must be unique within the entire workflow definition so that handlers can be wired up to the correct states via [workflow to handler link annotations](#celerityworkflow--celerityhandler).
 </Callout>
 
 **type**
@@ -922,13 +948,18 @@ The VPC is used to place the workflow runtime service in the target environment.
 
 When a handler links out to a workflow, it will be configured with permissions and environment variables that enable the handler to trigger the workflow. If a secret store is associated with the handler or the application that it is a part of, the workflow configuration will be added to the secret store instead of environment variables. You can use guides and templates to get an intuition for how to source the configuration and trigger the workflow using the handlers SDK.
 
+<Callout title="Opting out of the handlers SDK for workflows" type="info">
+You don't have to use the handlers SDK abstraction for workflows,
+you can also grab the populated configuration directly and call the workflow API of the Celerity workflow runtime yourself. Workflows are run by the Celerity workflow runtime in every target environment that supports workflows, so this does not tie your application code to a specific target environment.
+</Callout>
+
 [Read more about Celerity handlers](/docs/framework/applications/resources/celerity-handler)
 
 ## Links To
 
 ### `celerity/handler`
 
-Handlers are used to execute steps in a workflow. In the context of a workflow, a step is the state of the `executeStep` type. The handler is configured with [annotations](/docs/framework/applications/resources/celerity-handler#celerityworkflow--celerityhandler) that determine the state in the workflow that will trigger the handler.
+Handlers are used to execute steps in a workflow. In the context of a workflow, a step is the state of the `executeStep` type. The handler is configured with [annotations](#celerityworkflow--celerityhandler) that determine the state in the workflow that will trigger the handler.
 
 [Read more about Celerity handlers](/docs/framework/applications/resources/celerity-handler)
 

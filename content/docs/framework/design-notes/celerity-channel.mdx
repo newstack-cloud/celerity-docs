@@ -200,7 +200,51 @@ Optional per-channel rate limiting configuration. Caps the number of messages th
 
 ## Annotations
 
-There are no annotations for the `celerity/channel` resource type itself. Annotations for channel handlers are documented in the [`celerity/handler`](/docs/framework/applications/resources/celerity-handler) resource type under the `celerity/channel` 🔗 `celerity/handler` link.
+There are no annotations for the `celerity/channel` resource type itself. The following annotations are set on the handlers that a channel links to.
+
+### `celerity/channel` 🔗 `celerity/handler`
+
+The following are a set of annotations that configure a handler to process messages received on a channel and hook into channel events when linked from a `celerity/channel` resource.
+
+<FieldHeading fieldName="celerity.handler.channel" />
+
+Indicates that this handler is a channel handler that processes messages or hooks into channel events.
+
+**type**
+
+boolean
+
+**default value**
+
+`false`
+___
+
+<FieldHeading fieldName="celerity.handler.channel.event" />
+
+The channel event that this handler responds to.
+
+**type**
+
+string
+
+**allowed values**
+
+`"subscribe"` | `"unsubscribe"` | `"message"`
+
+| Event | When | Handler can... |
+|---|---|---|
+| `subscribe` | Client requests subscription (after auth guard passes) | Accept/reject with custom authz logic, run side effects |
+| `unsubscribe` | Client unsubscribes or disconnects | Run cleanup, analytics |
+| `message` | Message published to the channel | Transform, filter, persist, or enrich before broadcast |
+
+The `subscribe` handler's return value determines whether the subscription is accepted. This is the **authz** hook — the auth guard on the channel resource handles **authn**, and the subscribe handler adds application-specific authorisation (e.g. checking org membership in a database).
+
+If no handler is linked, the channel works with just the auth guard — subscriptions are auto-accepted after authn.
+
+**default value**
+
+`$default`
+___
 
 ## Data Types
 
@@ -281,7 +325,7 @@ When an API with the WebSocket protocol links to a channel, the channel layer is
 
 ### `celerity/handler`
 
-A channel can link to handlers that process messages received on the channel and hook into channel events (subscribe, unsubscribe, message). The handler annotations `celerity.handler.channel` and `celerity.handler.channel.event` determine which event the handler responds to.
+A channel can link to handlers that process messages received on the channel and hook into channel events (subscribe, unsubscribe, message). The [handler annotations](#celeritychannel--celerityhandler) `celerity.handler.channel` and `celerity.handler.channel.event` determine which event the handler responds to.
 
 Channel handlers are optional — without them, the channel works with just the auth guard for subscription control.
 

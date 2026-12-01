@@ -103,6 +103,21 @@ Depending on the links and configuration, the handler will be wired up to the ap
 Google Cloud Serverless does not support WebSocket APIs, meaning handlers linked from WebSocket APIs can not be deployed to Google Cloud Functions.
 </Callout>
 
+The maximum timeout for a Cloud Function is 3600 seconds (60 minutes). For handlers that need to run longer, Cloud Run or GKE would be the alternative.
+
+### Runtime mapping
+
+Celerity [runtime identifiers](/docs/framework/applications/resources/celerity-handler#runtimes) would map to Google Cloud as follows.
+
+| Environment | Example for `python3.13.x` | Example for `os-only.debian13` |
+|---|---|---|
+| Cloud Run and GKE | Celerity runtime container image | Celerity runtime container image |
+| Cloud Functions | `python313` | Not supported |
+
+<Callout title="Google Cloud Functions and OS-only runtimes" type="warning">
+Google Cloud Functions does not offer a custom-runtime mechanism, so OS-only runtimes, where a pre-compiled handler binary is uploaded and executed directly, can not be deployed there. Languages that compile ahead of time are supported (Go to a native binary, Java and .NET to bytecode on a virtual machine), but the platform builds your handler from source rather than running a binary you provide.
+</Callout>
+
 ## `celerity/consumer`
 
 ### Cloud Run and GKE
