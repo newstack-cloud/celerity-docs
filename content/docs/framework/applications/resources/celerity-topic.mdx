@@ -6,46 +6,52 @@ description: Celerity resource type for topics
 **`celerity/topic`**
 
 **Spec Version:** `v2026-02-27-draft`  
-**Ecosystem Compatibility:** v0 (Current) / Vision
+**Ecosystem Compatibility:** [v0 (Current) / Vision](/docs/framework/versions)
 
 **blueprint transform:** `celerity-2026-02-27-draft`
 
-<Callout title="Ecosystem Compatibility" type="info">
-- **v0 (Current)**: AWS only, supporting Amazon SNS topics.
-- **Vision**: Multi-cloud, supporting Amazon SNS, Google Cloud Pub/Sub and Azure Service Bus topics.
-
-Read more about Celerity versions [here](/docs/framework/versions).
-</Callout>
-
-The `celerity/topic` resource type is used to define a topic that can be used to publish and subscribe to messages for a Celerity application. Topics are typically used in event-driven architectures to be used between applications for asynchronous communication and to allow applications to respond to infrastructure events (e.g. database changes, file uploads, etc.).
+The `celerity/topic` resource type is used to define a topic that can be used to publish and subscribe to messages for a Celerity application. Topics are typically used in event-driven architectures to be used between applications for asynchronous communication and to allow applications to respond to infrastructure events (e.g. file uploads).
 
 For Celerity applications, using a topic provides:
 
 - **Asynchronous communication**: Decouple producers and consumers so they can scale independently and operate at different speeds.
 - **Fan-out messaging**: Publish a single message to a topic and have it delivered to multiple subscribers simultaneously.
-- **Event-driven architectures**: React to events such as database changes, file uploads or user actions without polling.
+- **Event-driven architectures**: React to events such as file uploads or user actions without polling.
 - **Cross-application integration**: Share events between separate Celerity applications using the exported topic ID as the source for a `celerity/consumer`.
+
+## Availability
+
+This page is the full specification for `celerity/topic`. The table shows which parts of it work today on each target environment.
+
+| | [Local development](#local-development) | [AWS](#aws) | [Google Cloud](/docs/framework/design-notes/google-cloud#celeritytopic) | [Azure](/docs/framework/design-notes/azure#celeritytopic) |
+|---|:-:|:-:|:-:|:-:|
+| [Topics](#specification) | ✅ | ✅ | 🧭 | 🧭 |
+| [Consumers subscribed to a topic](/docs/framework/applications/resources/celerity-consumer#sourceid-conditionally-required) | ✅ | ✅ | 🧭 | 🧭 |
+| [FIFO topics](#fifo) | — | ✅ | 🧭 | 🧭 |
+| [Custom encryption keys](#encryptionkeyid) | — | ✅ | 🧭 | 🧭 |
+| [Bucket events](#celeritybucket--celeritytopic) | ✅ | ✅ | 🧭 | 🧭 |
+| [Forwarding from a queue](#celerityqueue) | ✅ | ✅ | 🧭 | 🧭 |
+
+✅ Available · 🧭 [Vision](/docs/framework/versions#the-vision---where-celerity-could-go), not yet committed · — Doesn't apply to this target
+
+The AWS column covers both AWS deploy targets: topics are deployed the same way for applications on Amazon ECS (`aws`) and AWS Lambda (`aws-serverless`). Columns marked 🧭 link to [target design notes](/docs/framework/design-notes#target-environments), which describe how `celerity/topic` is likely to work on targets that are not available yet.
+
+Local development delivers messages in the order they were published without configuring `fifo`, but does not deduplicate them. It also does not encrypt messages, so `encryptionKeyId` is not used there. Fields that are not in the table, such as `name`, work wherever topics are available.
 
 ## Specification
 
 The specification is the structure of the resource definition that comes under the `spec` field of the resource in a blueprint.
 The rest of this section lists fields that are available to configure the `celerity/topic` resource followed by examples of different configurations for the resource and how topics are implemented in target environments along with additional documentation.
 
-<Callout title="Feature Availability" type="info">
-- ✅ **Available in v0** - Features currently supported
-- 🔄 **Planned for v0** - Features coming in future v0 evolution
-- 🧭 **Vision** - Part of the vision for Celerity, not yet committed
-</Callout>
-
 ### name
 
 The unique name of the topic. 
 If a name is not provided, a unique name will be generated for the topic based on the blueprint that the topic is defined in.
 
-In AWS, if `fifo` is set to `true`, the name must end with `.fifo` to indicate that the topic is a FIFO (first in, first out) topic. Other target environments do not require a naming suffix for FIFO topics.
+On AWS, if `fifo` is set to `true`, the name must end with `.fifo` to indicate that the topic is a FIFO (first in, first out) topic.
 
 <Callout title="Warning" type="warning">
-Depending on the target environment, when you specify a name, you may not be able to perform updates that require replacing the topic, if you need to replace the topic, you may need to specify a new name.
+When you specify a name, you can not perform updates that require replacing the topic on AWS; if you need to replace the topic, specify a new name.
 </Callout>
 
 **type**
@@ -56,9 +62,7 @@ string
 
 If set to `true`, the topic will be configured as a FIFO (first in, first out) topic. This means that messages published to the topic will be delivered to subscribers in the order they were published.
 
-Message ordering is a subscription-level feature in some target environments (e.g. Google Cloud Pub/Sub), so this field will not always have an effect on the topic as a standalone resource but will be used when a queue or consumer subscribes to the topic.
-
-✅ **Available in v0**
+On AWS, an SNS FIFO topic orders messages within a message group and drops messages published with a deduplication ID that it has already seen in the last 5 minutes. A FIFO topic can not receive [bucket events](#celeritybucket--celeritytopic), as S3 event notifications can only be sent to standard SNS topics.
 
 **type**
 
@@ -72,8 +76,6 @@ boolean
 
 The ID of the encryption key to use for encrypting messages published to the topic at rest. This is an optional field and can be used to specify a custom encryption key for the topic.
 
-✅ **Available in v0**
-
 **type**
 
 string
@@ -81,10 +83,6 @@ string
 **examples**
 
 `arn:aws:kms:us-east-1:123456789012:key/abcd1234-56ef-78gh-90ij-klmnopqrstuv` (AWS)
-
-`projects/your-project-id/locations/us-east1/keyRings/your-key-ring-name/cryptoKeys/your-key-name` (Google Cloud)
-
-`https://mykeyvault.vault.azure.net/keys/MyRSAKey/859e54971b3e4866a51595456f64f1dd` (Azure)
 
 ## Annotations
 
@@ -99,8 +97,6 @@ The following annotations configure which object storage events (and key filters
 #### celerity.topic.bucket.events
 
 The object storage events from the linked bucket that should be delivered to the topic.
-
-✅ **Available in v0**
 
 **type**
 
@@ -119,7 +115,7 @@ string - Comma-separated list of events
 `created,deleted`
 
 <Callout title="Note" type="info">
-On FaaS/serverless target environments (e.g. `aws-serverless`), the `metadataUpdated` event has no equivalent and is ignored; the topic receives the `created` events by default.
+On AWS, the bucket sends events to the topic as S3 event notifications, which have no equivalent of `metadataUpdated`, so it is ignored; the topic receives the `created` events by default. S3 event notifications can only be sent to standard topics, so a bucket can not be linked to a topic with `fifo` set to `true`.
 </Callout>
 
 ___
@@ -127,8 +123,6 @@ ___
 #### celerity.topic.bucket.filterPrefix
 
 Restricts notifications delivered to the topic to object keys that begin with the given prefix.
-
-✅ **Available in v0**
 
 **type**
 
@@ -143,8 +137,6 @@ ___
 #### celerity.topic.bucket.filterSuffix
 
 Restricts notifications delivered to the topic to object keys that end with the given suffix.
-
-✅ **Available in v0**
 
 **type**
 
@@ -171,10 +163,6 @@ string
 
 `arn:aws:sns:us-east-1:123456789012:my-topic` (AWS)
 
-`projects/my-project/topics/my-topic` (Google Cloud)
-
-`my-topic` (Azure)
-
 ## Data Types
 
 The `celerity/topic` resource type does not define custom data types in the blueprint specification. Messages published to topics are serialised as JSON payloads.
@@ -187,18 +175,14 @@ When a handler links to a topic, it will be configured with permissions and envi
 
 <Callout title="Opting out of the handlers SDK for topics" type="warning">
 You don't have to use the handlers SDK abstraction for topics,
-you can also grab the populated configuration directly and interact directly with the SDK for the pub/sub topic service for the chosen target environment. Doing so will require application code changes if you decide to switch target environments.
+you can also grab the populated configuration directly and interact directly with the SDK for Amazon SNS. Doing so ties your application code to Amazon SNS.
 </Callout>
-
-✅ **Available in v0**
 
 [Read more about Celerity handlers](/docs/framework/applications/resources/celerity-handler)
 
 ### `celerity/queue`
 
-When a queue links to a topic, messages received by the queue will be published to the topic. Intermediary serverless functions (if necessary) will be provisioned to enable message forwarding from the queue to the topic. This can be useful if a queue is used as the endpoint of a specific task that should be published to a topic for further processing or to send out notifications. 
-
-✅ **Available in v0**
+When a queue links to a topic, messages received by the queue will be published to the topic. Intermediary serverless functions (if necessary) will be provisioned to enable message forwarding from the queue to the topic. This can be useful if a queue is used as the endpoint of a specific task that should be published to a topic for further processing or to send out notifications.
 
 [Read more about Celerity queues](/docs/framework/applications/resources/celerity-queue)
 
@@ -401,8 +385,6 @@ This section covers the target environments available today. For how `celerity/t
 
 ### Local Development
 
-✅ **Available in v0**
-
 In the local development environment, a topic is implemented as a channel as a part of the [Valkey pub/sub](https://valkey.io/topics/pubsub/) functionality.
 
 A subscriber to the topic will receive messages published to the topic in the order they were published,
@@ -412,19 +394,11 @@ Valkey pub/sub provides at-most-once delivery semantics, where messages may be l
 
 A single instance of a Valkey server is shared across the `celerity/topic`, `celerity/queue` and `celerity/cache` resource types in a Celerity application.
 
-| Deploy Target | Local Emulator | Notes |
-|---|---|---|
-| `aws` / `aws-serverless` | [Valkey](https://valkey.io/) pub/sub | Shared Valkey instance with queues and caches |
-| `gcloud` / `gcloud-serverless` | [Valkey](https://valkey.io/) pub/sub | _Vision_ |
-| `azure` / `azure-serverless` | [Valkey](https://valkey.io/) pub/sub | _Vision_ |
-
 <Callout title="No encryption in local & CI environments" type="warning">
 Topic messages are not encrypted at rest in local & CI environments, the `encryptionKeyId` field is not used.
 </Callout>
 
 ### AWS
-
-✅ **Available in v0**
 
 In the AWS environment, a topic is implemented as an [Amazon SNS topic](https://docs.aws.amazon.com/sns/latest/dg/welcome.html).
 
@@ -438,7 +412,7 @@ Delivery status logging is disabled by default, but can be enabled and configure
 When a `celerity/consumer` uses the topic as its source, by setting its [`sourceId`](/docs/framework/applications/resources/celerity-consumer#sourceid-conditionally-required) to the topic's exported [ID](#id), an SQS queue will be created to receive messages from the topic and will be wired up to the consumer application. This allows for reliable and scalable message delivery.
 
 <Callout title="FIFO topics and deduplication" type="warning">
-Content-based deduplication is not supported for FIFO topics in the AWS environment, this is because other cloud provider implementations of FIFO (or message ordering) do not support content-based deduplication. Requiring ID/Key-based deduplication also means that the implementation of an application that uses a FIFO topic and the Celerity handlers SDK will be consistent across cloud providers.
+Every message published to a FIFO topic on AWS needs a message group ID. Content-based deduplication is not enabled, so each message also needs a deduplication ID. Set these with `options.groupId` and `options.deduplicationId` when [publishing with the SDK](#core-operations).
 </Callout>
 
 ## App Deploy Configuration
@@ -448,8 +422,6 @@ Configuration specific to a target environment can be defined for `celerity/topi
 This section lists the configuration options that can be set in the `deployTarget.config` object in the app deploy configuration file.
 
 ### AWS Configuration Options
-
-✅ **Available in v0**
 
 #### aws.sns.fifo.messageRetentionPeriod
 
@@ -492,7 +464,7 @@ integer
 
 #### aws.sns.fifo.\<topic\>.messageRetentionPeriod
 
-The message retention period for a specific SNS topic in AWS, in days.
+The message retention period for a specific SNS FIFO topic in AWS, in days.
 This can be a period ranging from 1 to 365 days.
 `<topic>` is the name (key) of the topic resource in the blueprint, not the topic name in AWS.
 
@@ -771,7 +743,7 @@ integer
 
 ## SDK Operations
 
-The Celerity SDKs provide a topic abstraction for publishing messages. The abstraction handles connection setup, serialisation and tracing context propagation transparently across target environments.
+The Celerity SDKs provide a topic abstraction for publishing messages. The abstraction handles connection setup, serialisation and tracing context propagation.
 
 For language-specific SDK documentation, see the [Node.js SDK](/docs/node-runtime), [Python SDK](/docs/python-runtime) and [Go SDK](/docs/go-sdk). 📝 Topic-specific SDK pages are in progress.
 
@@ -781,4 +753,4 @@ For language-specific SDK documentation, see the [Node.js SDK](/docs/node-runtim
 
 ### Credentials Provider
 
-The credentials provider returns connection details for creating your own pub/sub client. This gives you access to the full capabilities of the underlying messaging service (message attributes, batch publishing, etc.) but means your application code may need changes if you switch target environments.
+The credentials provider returns connection details for creating your own pub/sub client. This gives you access to the full capabilities of Amazon SNS (message attributes, batch publishing, etc.) but ties your application code to Amazon SNS.
