@@ -433,7 +433,7 @@ When `authMode` is set to `"iam"`, Celerity enables [Entra ID Authentication](ht
 
 Caches will be provisioned using [Azure Cache for Redis](https://azure.microsoft.com/en-us/products/cache/).
 
-When `authMode` is set to `"iam"`, Celerity enables [Entra ID Authentication](https://learn.microsoft.com/en-us/azure/azure-cache-for-redis/cache-azure-active-directory-for-authentication) on the Azure Cache for Redis instance. The handler's managed identity is granted cache access, and the SDK fetches access tokens from Entra ID at runtime.
+When `authMode` is set to `"password"`, a static access key is used. When `authMode` is set to `"iam"`, Celerity enables [Entra ID Authentication](https://learn.microsoft.com/en-us/azure/azure-cache-for-redis/cache-azure-active-directory-for-authentication) on the Azure Cache for Redis instance. The handler's managed identity is granted cache access, and the SDK fetches access tokens from Entra ID at runtime.
 
 ## `celerity/bucket`
 

@@ -5,23 +5,16 @@ description: Celerity Cache resource type
 
 **`celerity/cache`**
 
-**Spec Version:** `v2026-02-27-draft`
-**Ecosystem Compatibility:** v0 (Current) / Vision
+**Spec Version:** `v2026-02-27-draft`  
+**Ecosystem Compatibility:** [v0 (Current) / Vision](/docs/framework/versions)
 
 **blueprint transform:** `celerity-2026-02-27-draft`
 
-<Callout title="Ecosystem Compatibility" type="info">
-- **v0 (Current)**: AWS only, supporting Amazon ElastiCache for Redis.
-- **Vision**: Multi-cloud, supporting Amazon ElastiCache for Redis, Azure Cache for Redis and Google Cloud Memorystore for Redis.
-
-Read more about Celerity versions [here](/docs/framework/versions).
-</Callout>
-
-The `celerity/cache` resource type defines an in-memory cache for a Celerity application. Celerity supports Redis OSS-compatible in-memory databases and abstracts the difference between single-instance and cluster topologies.
+The `celerity/cache` resource type defines an in-memory cache for a Celerity application. Celerity supports Redis-compatible in-memory databases and abstracts the difference between single-instance and cluster topologies.
 
 <Callout title="Note" type="info">
-Celerity uses [Valkey](https://valkey.io/) by default, a Redis OSS-compatible fork that is fully compatible with existing Redis clients.
-Redis 7.2.4 was the last open-source version of Redis before the Redis Labs license change; Valkey continues development from that point as an open-source project.
+Celerity uses [Valkey](https://valkey.io/), an open-source (BSD-licensed) fork of Redis 7.2.4 that works with existing Redis clients.
+Write against the Redis 7.2 command set; commands added in later Redis releases may not be available in Valkey.
 </Callout>
 
 For Celerity applications, using a cache provides:
@@ -31,16 +24,28 @@ For Celerity applications, using a cache provides:
 - **Session management**: Caches are commonly used for managing user sessions, rate limiting and temporary state.
 - **Topology abstraction**: Celerity abstracts the difference between single-instance and cluster mode Redis deployments, allowing you to switch between them without application code changes.
 
+## Availability
+
+This page is the full specification for `celerity/cache`. The table shows which parts of it work today on each target environment.
+
+| | [Local development](#local-development) | [AWS](#aws) | [Google Cloud](/docs/framework/design-notes/google-cloud#celeritycache) | [Azure](/docs/framework/design-notes/azure#celeritycache) |
+|---|:-:|:-:|:-:|:-:|
+| [Caches](#specification) | ✅ | ✅ | 🧭 | 🧭 |
+| [Handler access](#celerityhandler) | ✅ | ✅ | 🧭 | 🧭 |
+| [Cluster mode](#clustermode) | — | ✅ | 🧭 | 🧭 |
+| [IAM authentication](#authmode) | — | ✅ | 🧭 | 🧭 |
+| [VPC placement](#celerityvpc) | — | ✅ | 🧭 | 🧭 |
+
+✅ Available · 🧭 [Vision](/docs/framework/versions#the-vision---where-celerity-could-go), not yet committed · — Doesn't apply to this target
+
+The AWS column covers both AWS deploy targets: caches are deployed the same way for applications on Amazon ECS (`aws`) and AWS Lambda (`aws-serverless`). Columns marked 🧭 link to [target design notes](/docs/framework/design-notes#target-environments), which describe how `celerity/cache` is likely to work on targets that are not available yet.
+
+Local development serves every cache from one shared, single-node Valkey instance with no authentication, TLS or VPC, whatever `clusterMode` and `authMode` are set to; your application code does not change between the two. Fields that are not in the table, such as `name` and `engineVersion`, work wherever caches are available.
+
 ## Specification
 
 The specification is the structure of the resource definition that comes under the `spec` field of the resource in a blueprint.
 The rest of this section lists fields that are available to configure the `celerity/cache` resource followed by examples of different configurations for the resource and how the cache behaves in target environments along with additional documentation.
-
-<Callout title="Feature Availability" type="info">
-- ✅ **Available in v0** - Features currently supported
-- 🔄 **Planned for v0** - Features coming in future v0 evolution
-- 🧭 **Vision** - Part of the vision for Celerity, not yet committed
-</Callout>
 
 ### name
 
@@ -58,8 +63,6 @@ Cluster mode provides higher availability and throughput by distributing data ac
 
 The Celerity SDK cache abstraction handles the difference between single-instance and cluster mode connections transparently — your application code does not need to change when switching modes.
 
-✅ **Available in v0**
-
 **type**
 
 boolean
@@ -70,9 +73,7 @@ boolean
 
 ### engineVersion
 
-The Valkey engine version to use for the cache. Valkey is fully compatible with Redis OSS clients.
-
-✅ **Available in v0**
+The Valkey engine version to use for the cache. Valkey works with existing Redis clients.
 
 **type**
 
@@ -85,8 +86,6 @@ string
 ### authMode
 
 The authentication method used to connect to the cache at runtime. This determines how handlers obtain credentials when connecting to the cache.
-
-✅ **Available in v0** (AWS) / 🧭 **Vision** (Google Cloud, Azure)
 
 **type**
 
@@ -101,17 +100,14 @@ string
 | `password` | Static AUTH token/password credentials. Celerity auto-generates an AUTH token during provisioning and stores it in the secret store. |
 | `iam` | Platform IAM identity authentication. The handler's execution role, service account or managed identity is granted cache access. The SDK generates short-lived tokens at runtime — no static passwords are stored. |
 
-| Value | AWS | Google Cloud | Azure |
-|---|---|---|---|
-| `password` | Static AUTH token via Secrets Manager | Static AUTH token | Static AUTH token |
-| `iam` | [ElastiCache IAM Authentication](https://docs.aws.amazon.com/AmazonElastiCache/latest/red-ug/auth-iam.html) (SigV4 presigned tokens) | Memorystore IAM Authentication (OAuth2 tokens) | [Entra ID Authentication](https://learn.microsoft.com/en-us/azure/azure-cache-for-redis/cache-azure-active-directory-for-authentication) (managed identity tokens) |
+On AWS, `password` uses a generated AUTH token stored in Secrets Manager, and `iam` uses [ElastiCache IAM Authentication](https://docs.aws.amazon.com/AmazonElastiCache/latest/red-ug/auth-iam.html) with SigV4 presigned tokens; see [AWS](#aws).
 
 **default value**
 
 `password`
 
 <Callout title="IAM Auth and Local Development" type="info">
-Local development always uses `password` authentication regardless of the `authMode` setting, since the local Valkey instance has no IAM infrastructure. Your application code does not need to change — the SDK handles the difference transparently.
+Local development connects without authentication regardless of the `authMode` setting, since the local Valkey instance has no password or IAM infrastructure. Your application code does not need to change — the SDK handles the difference transparently.
 </Callout>
 
 ## Annotations
@@ -135,11 +131,7 @@ string
 
 **examples**
 
-`arn:aws:elasticache:us-east-1:123456789012:replicationgroup:session-cache` (AWS)
-
-`projects/my-project/locations/us-central1/instances/session-cache` (Google Cloud)
-
-`/subscriptions/.../resourceGroups/.../providers/Microsoft.Cache/redis/session-cache` (Azure)
+`session-cache` (AWS, the ElastiCache replication group ID)
 
 ### host
 
@@ -171,15 +163,11 @@ The `celerity/cache` resource type does not define custom data types in the blue
 
 When a handler links to a cache, the handler will be configured with permissions and environment variables (or secret store entries) that enable it to connect to the cache. The Celerity SDK provides a [cache abstraction](#sdk-operations) covering all core Redis data structures and a credentials provider for direct Redis client access.
 
-✅ **Available in v0**
-
 [Read more about Celerity handlers](/docs/framework/applications/resources/celerity-handler)
 
 ### `celerity/vpc`
 
 When a VPC links to a cache, the cache will be placed within the VPC's private subnets. Caches require VPC placement for secure network access.
-
-✅ **Available in v0**
 
 [Read more about Celerity VPCs](/docs/framework/applications/resources/celerity-vpc)
 
@@ -402,8 +390,6 @@ resources:
 
 ### Cache with IAM Authentication
 
-✅ **Available in v0**
-
 Blueprint Language
 
 ```blueprintlang
@@ -452,23 +438,13 @@ This section covers the target environments available today. For how `celerity/c
 
 ### Local Development
 
-✅ **Available in v0**
-
 In the local development environment, caches are backed by a [Valkey](https://valkey.io/) instance. The same Valkey instance is shared across cache resources and config stores in the local development environment, with namespace isolation to prevent key collisions.
 
 When `celerity dev run` starts, cache resources are automatically available and connection configuration is injected into your handlers.
 
-| Deploy Target | Local Emulator | Notes |
-|---|---|---|
-| `aws` / `aws-serverless` | [Valkey](https://valkey.io/) | Redis OSS-compatible, shared with config stores |
-| `gcloud` / `gcloud-serverless` | [Valkey](https://valkey.io/) | _Vision_ |
-| `azure` / `azure-serverless` | [Valkey](https://valkey.io/) | _Vision_ |
-
 ### AWS
 
-✅ **Available in v0**
-
-In the AWS environment, caches are backed by [Amazon ElastiCache for Redis](https://aws.amazon.com/elasticache/redis/).
+In the AWS environment, caches are backed by [Amazon ElastiCache](https://aws.amazon.com/elasticache/) replication groups running the Valkey engine.
 
 **Single Instance Mode**
 
@@ -480,13 +456,11 @@ An ElastiCache replication group with cluster mode enabled, distributing data ac
 
 **Networking**
 
-Caches are placed within the VPC's private subnets when linked to a `celerity/vpc` resource. Security groups are configured to allow traffic from Lambda functions (or ECS/EKS tasks) to the cache port.
+Caches are placed within the VPC's private subnets when linked to a `celerity/vpc` resource. Security groups are configured to allow traffic from Lambda functions or ECS tasks to the cache port.
 
 The [app deploy configuration](#app-deploy-configuration) can be used to configure the cache with Amazon ElastiCache specific settings such as node type, number of replicas and encryption at rest.
 
 **IAM Authentication**
-
-✅ **Available in v0**
 
 When `authMode` is set to `"iam"`, Celerity enables [IAM Authentication](https://docs.aws.amazon.com/AmazonElastiCache/latest/red-ug/auth-iam.html) on the ElastiCache replication group. An IAM-enabled ElastiCache user is created with the appropriate access string, and the handler's execution role (Lambda or ECS task role) is granted the `elasticache:Connect` permission scoped to the cache resource and user. The SDK generates short-lived authentication tokens via SigV4 presigned requests at runtime instead of using a static AUTH token.
 
@@ -499,8 +473,6 @@ Configuration specific to a target environment can be defined for `celerity/cach
 This section lists the configuration options that can be set in the `deployTarget.config` object in the app deploy configuration file.
 
 ### AWS Configuration Options
-
-✅ **Available in v0**
 
 #### aws.elasticache.\<cacheName\>.nodeType
 

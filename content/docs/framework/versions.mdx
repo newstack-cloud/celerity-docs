@@ -37,7 +37,7 @@ The current v0 release supports deploying Celerity applications to AWS serverles
 - `celerity/bucket` - AWS S3 buckets
 - `celerity/vpc` - AWS VPCs hosting lambda functions and ECS services (including the load balancers fronting containerised APIs) along with using VPC endpoints to interact with other AWS services.
 - `celerity/sqlDatabase` - AWS RDS for PostgreSQL with built-in schema management (schema-as-code with generated migrations, drift detection, type generation).
-- `celerity/cache` - AWS ElastiCache for Redis with an SDK abstraction covering all core Redis data structures (strings, hashes, lists, sets, sorted sets), atomic counters, transactions and a credentials provider for direct Redis client access.
+- `celerity/cache` - Amazon ElastiCache (Valkey) with an SDK abstraction covering all core Redis data structures (strings, hashes, lists, sets, sorted sets), atomic counters, transactions and a credentials provider for direct Redis client access.
 
 #### Cloud Provider Support
 - **AWS only** (initially), across both the AWS Serverless (API Gateway + Lambda) and AWS containerised (Amazon ECS) deployment targets. Amazon EKS is part of the [vision](#the-vision---where-celerity-could-go).
@@ -142,11 +142,11 @@ If a part of the vision matters to you, or something you need is missing from it
     - Google Cloud SQL for PostgreSQL and MySQL for the Google Cloud deployment targets.
 
 - `celerity/cache`
-    - AWS ElastiCache for Redis for the AWS deployment targets. (Available in v0)
+    - Amazon ElastiCache (Valkey) for the AWS deployment targets. (Available in v0)
     - The vision adds multi-cloud:
-    - AWS ElastiCache for Redis for the AWS deployment targets.
+    - Amazon ElastiCache (Valkey) for the AWS deployment targets.
     - Azure Cache for Redis for the Azure deployment targets.
-    - Google Cloud Memorystore for Redis for the Google Cloud deployment targets.
+    - Google Cloud Memorystore for Valkey for the Google Cloud deployment targets.
 
 #### Envisioned Cloud Provider Support
 - **AWS** - Full support

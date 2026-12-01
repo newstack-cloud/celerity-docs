@@ -284,7 +284,7 @@ When `authMode` is set to `"iam"`, Celerity enables [IAM Database Authentication
 
 Caches will be provisioned using [Google Cloud Memorystore for Valkey](https://cloud.google.com/memorystore/docs/valkey/product-overview).
 
-When `authMode` is set to `"iam"`, Celerity enables IAM Authentication on the Memorystore instance. The handler's service account is granted the necessary Memorystore IAM roles. The SDK uses OAuth2 access tokens for authentication at runtime.
+When `authMode` is set to `"password"`, a static AUTH token is generated and used. When `authMode` is set to `"iam"`, Celerity enables IAM Authentication on the Memorystore instance. The handler's service account is granted the necessary Memorystore IAM roles. The SDK uses OAuth2 access tokens for authentication at runtime.
 
 ## `celerity/bucket`
 

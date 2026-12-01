@@ -18,9 +18,9 @@ Read more about Celerity versions [here](/docs/framework/versions).
 The Celerity runtime supports deployment as a horizontally scalable cluster of WebSocket servers.
 The approach is to allow for multiple WebSocket servers to be deployed in a way in which it does not matter which server a client connects to. This is made possible by using a shared message broker that is used to publish messages to other nodes in the cluster. Each node will then filter messages received from other nodes based on the target connection ID for the message and the clients that are connected to the node.
 
-The Celerity runtime uses Redis OSS[^1] pub/sub as the message broker for publishing messages to nodes in the cluster. This allows for a scalable and efficient way to handle WebSocket connections and messages. For improvements in reliability, this may be extended in the future to support message brokers with more robust delivery guarantees.
+The Celerity runtime uses Redis-compatible[^1] pub/sub as the message broker for publishing messages to nodes in the cluster. This allows for a scalable and efficient way to handle WebSocket connections and messages. For improvements in reliability, this may be extended in the future to support message brokers with more robust delivery guarantees.
 
-The runtime also uses Redis OSS[^1] to store mappings of connection IDs to node groups, allowing for the runtime to select the channel to publish messages to in an efficient manner.
+The runtime also uses a Redis-compatible store[^1] to hold mappings of connection IDs to node groups, allowing for the runtime to select the channel to publish messages to in an efficient manner.
 
 ![Scalable WebSockets Architecture](/assets/celerity-runtime-websockets.png)
 
@@ -112,4 +112,4 @@ If recording a message ID in the shared store fails, the node will not be able t
 If the check fails, the message will be forwarded, where message delivery is prioritised over deduplication.
 </Callout>
 
-[^1]: Redis OSS is the open-source version of Redis, depending on the environment, the runtime will choose an implementation that is compatible with the Redis OSS API (For example, Valkey is used in local environments and AWS ElastiCache is used for the AWS deployment target).
+[^1]: Depending on the environment, the runtime uses an implementation compatible with the Redis 7.2 API: [Valkey](https://valkey.io/) in local environments and Amazon ElastiCache for the AWS deploy targets.

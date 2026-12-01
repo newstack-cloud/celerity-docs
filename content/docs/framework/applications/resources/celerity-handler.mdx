@@ -499,11 +499,11 @@ you can also grab the populated configuration directly and interact directly wit
 
 ### `celerity/cache`
 
-When a handler links out to a cache, it will be configured with permissions and environment variables that enable the handler to interact with the cache. If a secret store is associated with the handler or the application that it is a part of, the cache configuration will be added to the secret store instead of environment variables. You can use guides and templates to get an intuition for how to source the configuration and interact with cache services using libraries that are compatible with the Redis 7.2.4 API, as all cache services supported by Celerity are compatible with the Redis 7.2.4 API.
+When a handler links out to a cache, it will be configured with permissions and environment variables that enable the handler to interact with the cache. If a secret store is associated with the handler or the application that it is a part of, the cache configuration will be added to the secret store instead of environment variables. You can use guides and templates to get an intuition for how to source the configuration and interact with cache services using Redis client libraries, as all cache services supported by Celerity are compatible with the Redis 7.2 API.
 
 <Callout title="Note" type="info">
-Redis 7.2.4 was the last open-source version of Redis before the Redis Labs license change.
-Celerity supports cache services that are compatible with the Redis 7.2.4 API.
+Celerity caches run [Valkey](https://valkey.io/), an open-source fork of Redis 7.2.4.
+Write against the Redis 7.2 command set; commands added in later Redis releases may not be available.
 </Callout>
 
 The Celerity SDK provides a cache abstraction (`createCacheClient`) covering all core Redis data structures (strings, hashes, lists, sets, sorted sets), atomic counters, transactions and a credentials provider for direct Redis client access.
