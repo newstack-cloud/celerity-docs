@@ -266,7 +266,7 @@ ___
 The outbound destinations the API's handlers are allowed to reach outside the VPC.
 This narrows outbound access; it is not needed to enable it, since a VPC-attached handler already reaches the internet wherever the VPC provides an outbound path. See [outbound internet access](/docs/framework/applications/resources/celerity-vpc#outbound-internet-access) for which [presets](/docs/framework/applications/resources/celerity-vpc#preset) provide one.
 
-This annotation applies to serverless targets, where it applies to every handler that inherits the API's VPC placement, and is overridden by a handler's own `celerity.handler.vpc.egress` annotation.
+On serverless targets, it applies to every handler that inherits the API's VPC placement, and a handler's own `celerity.handler.vpc.egress` annotation overrides it. It has no effect on Amazon ECS, where the API is combined into a single ECS service with the application's consumers and schedules, so one component's annotation can't decide the service's outbound access.
 
 **type**
 

@@ -6,23 +6,30 @@ description: Celerity resource type for scheduled triggers
 **`celerity/schedule`**
 
 **Spec Version:** `v2026-02-27-draft`  
-**Ecosystem Compatibility:** v0 (Current) / Vision
+**Ecosystem Compatibility:** [v0 (Current) / Vision](/docs/framework/versions)
 
 **blueprint transform:** `celerity-2026-02-27-draft`
 
-<Callout title="Ecosystem Compatibility" type="info">
-- **v0 (Current)**: AWS only, supporting AWS EventBridge scheduled rules to trigger Lambda functions and containerised schedule applications deployed to Amazon ECS.
-- **Vision**: Multi-cloud with support for cloud provider schedulers triggering containerised and FaaS applications. Adds Amazon EKS for the AWS deployment target.
-
-Read more about Celerity versions [here](/docs/framework/versions).
-</Callout>
-
 The `celerity/schedule` resource type is used to define a scheduled rule to trigger handlers at a specific time or interval based on a schedule.
 
-A schedule rule can be deployed to different target environments such as a Serverless event-driven flow[^1], a containerised environment, or a custom server.
-For containerised and custom server environments, the default mode is for the Celerity runtime provides a polling mechanism to check for new messages in a queue or message broker. There are some exceptions like the Google Cloud Run target environment where a push model is used to trigger a scheduled run for a schedule application.
+A schedule can be deployed as a Serverless event-driven flow[^1], where the cloud provider's scheduler triggers your handlers directly, or as a containerised application, where the Celerity runtime polls a queue or stream that the scheduler sends messages to.
 
 Multiple schedule rules can be defined in a blueprint to trigger different handlers at different times or intervals.
+
+## Availability
+
+This page is the full specification for `celerity/schedule`. The table shows which parts of it work today on each target environment.
+
+| | [Local development](#local-development) | [AWS Lambda](#aws-serverless) | [Amazon ECS](#ecs) | [Amazon EKS](/docs/framework/design-notes/amazon-eks#celerityschedule) | [Cloud Run / GKE](/docs/framework/design-notes/google-cloud#celerityschedule) | [Cloud Functions](/docs/framework/design-notes/google-cloud#cloud-functions-3) | [Container Apps / AKS](/docs/framework/design-notes/azure#celerityschedule) | [Azure Functions](/docs/framework/design-notes/azure#azure-functions-3) |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| [Scheduled triggers](#schedule-required) | ✅ | ✅ | ✅ | 🧭 | 🧭 | 🧭 | 🧭 | 🧭 |
+| [VPC placement](#celerityvpc) | — | ✅ | ✅ | 🧭 | 🧭 | 🧭 | 🧭 | 🧭 |
+
+✅ Available · 🧭 [Vision](/docs/framework/versions#the-vision---where-celerity-could-go), not yet committed · — Doesn't apply to this target
+
+Columns marked 🧭 link to [target design notes](/docs/framework/design-notes#target-environments), which describe how `celerity/schedule` is likely to work on targets that are not available yet.
+
+Fields and annotations that are not in the table, such as `input` and `celerity.app`, work wherever scheduled triggers are available, except where their own description notes a limitation on a specific target.
 
 ## Specification
 
@@ -78,10 +85,8 @@ These annotations are nothing to do with relationships between resources, but ar
 
 <FieldHeading fieldName="celerity.app" />
 
-✅ **Available in v0**
-
 Provides a way to group schedules together that are part of the same application.
-This is especially useful when deploying to a containerised or custom server environment as it allows you to deploy multiple schedules as a part of a single deployed application.
+This is especially useful when deploying to containerised targets such as local development and Amazon ECS, as it allows you to deploy multiple schedules as a part of a single deployed application.
 
 **type**
 
@@ -93,25 +98,21 @@ ___
 The following are a set of annotations that determine the behaviour of the schedule in relation to a VPC.
 Appropriate security groups are managed by the VPC to schedule link.
 
-When a VPC is not defined for the container-backed AWS, Google Cloud and Azure target environments, the default VPC for the account will be used.
+When a VPC is not defined for the ECS-backed AWS target environment, the default VPC for the account will be used.
 
 Serverless schedules are no more than configuration of a schedule trigger for a serverless function, so the schedule itself is not deployed to a VPC.
 A VPC linked to the schedule instead places the schedule's handlers, and `celerity.schedule.vpc.subnetType` selects the subnet tier for them; `celerity.schedule.vpc.ingressType` has no effect.
 See [placing an application component in a VPC](/docs/framework/applications/resources/celerity-vpc#placing-an-application-component-in-a-vpc) for the precedence rules and how an individual handler opts out.
 
 <Callout title="Warning" type="warning">
-When a VPC is not defined for container-backed cloud environments, annotations in the `celerity/schedule` will apply to the default VPC for the account.
+When a VPC is not defined for Amazon ECS, annotations in the `celerity/schedule` will apply to the default VPC for the account.
 </Callout>
 
 <FieldHeading fieldName="celerity.schedule.vpc.subnetType" />
 
-✅ **Available in v0** for serverless targets, where it selects the subnet tier for the handlers that inherit the schedule's VPC placement. Overridden by a handler's own `celerity.handler.vpc.subnetType` annotation.
-
-✅ **Available in v0** for the ECS-backed AWS target, where it selects the subnet tier for the ECS service running the schedule application.
-
-🧭 **Vision** - Placement of the schedule application itself in the EKS-backed AWS target and in the Google Cloud and Azure containerised targets.
-
 The kind of subnet that the schedule application should be deployed to.
+
+On serverless targets, it selects the subnet tier for the handlers that inherit the schedule's VPC placement, and is overridden by a handler's own `celerity.handler.vpc.subnetType` annotation. On Amazon ECS, it selects the subnet tier for the ECS service running the schedule application.
 
 **type**
 
@@ -134,7 +135,7 @@ ___
 The outbound destinations the schedule's handlers are allowed to reach outside the VPC.
 This narrows outbound access; it is not needed to enable it, since a VPC-attached handler already reaches the internet wherever the VPC provides an outbound path. See [outbound internet access](/docs/framework/applications/resources/celerity-vpc#outbound-internet-access) for which [presets](/docs/framework/applications/resources/celerity-vpc#preset) provide one.
 
-✅ **Available in v0** for serverless targets, where it applies to every handler that inherits the schedule's VPC placement. Overridden by a handler's own `celerity.handler.vpc.egress` annotation.
+On serverless targets, it applies to every handler that inherits the schedule's VPC placement, and a handler's own `celerity.handler.vpc.egress` annotation overrides it. It has no effect on Amazon ECS, where the schedule is combined into a single ECS service with the application's other schedules, consumers and API, so one component's annotation can't decide the service's outbound access.
 
 **type**
 
@@ -152,10 +153,8 @@ ___
 
 <FieldHeading fieldName="celerity.schedule.vpc.ingressType" />
 
-🧭 **Vision** - This annotation applies once schedules can be deployed to a containerised environment.
-
 The kind of ingress used for the schedule application.
-This is only applicable when the schedule app is deployed to a containerised environment that subscribes to a queue or topic via a push model. (e.g. Google Cloud Run)
+This only applies to containerised targets where scheduled events are pushed to the application rather than polled, such as Google Cloud Run, which is part of the [vision](/docs/framework/versions#the-vision---where-celerity-could-go) (see the [Google Cloud design notes](/docs/framework/design-notes/google-cloud#celerityschedule)). It has no effect on the target environments available today.
 
 **type**
 
@@ -167,7 +166,7 @@ string
 
 **default value**
 
-`public` - When a VPC links to a schedule, traffic will be accepted from the public internet via an application load balancer if one is configured for the application.
+`public` - On targets where it applies, when a VPC links to a schedule, traffic will be accepted from the public internet via an application load balancer if one is configured for the application.
 
 ## Outputs
 
@@ -177,7 +176,7 @@ For example, if the resource name is `mySchedule`, the output would be accessibl
 ### queueId (optional)
 
 The ID of the queue or pub/sub topic that is created for the schedule.
-This output is **only** present in the outputs when the target environment requires a queue or pub/sub topic as an intermediary between the scheduler and the scheduled handler (for example, container-backed AWS, GKE or Azure targets). It is not present for serverless target environments, where the scheduler triggers the handler directly.
+This output is **only** present in the outputs when the target environment requires a queue or pub/sub topic as an intermediary between the scheduler and the scheduled handler (for example, Amazon ECS). It is not present for serverless target environments, where the scheduler triggers the handler directly.
 
 **type**
 
@@ -187,8 +186,6 @@ string | null
 
 `arn:aws:sqs:us-east-1:123456789012:example-queue-NZJ5JSMVGFIE` - An Amazon SQS Queue ARN
 
-`projects/my-project/topics/my-topic` - A Google Cloud Pub/Sub Topic
-
 ## Linked From
 
 ### `celerity/vpc`
@@ -196,13 +193,8 @@ string | null
 Depending on the target environment, a schedule application may be deployed to a VPC.
 When a schedule is combined into a single application with an API, consumer or other triggers for handlers,
 a single VPC will be created for the application and all resource types that make up the application will be deployed into the VPC.
-When deploying to serverless environments, a schedule is a placeholder for a connection between a scheduler, possible queue or pub/sub subscription and a handler, which does not require a VPC of its own; the link instead places the schedule's handlers in the VPC.
-
-✅ **Available in v0** for serverless targets, where the link places the schedule's handlers. See [placing an application component in a VPC](/docs/framework/applications/resources/celerity-vpc#placing-an-application-component-in-a-vpc).
-
-✅ **Available in v0** for the ECS-backed AWS target, where the link places the ECS service running the schedule application.
-
-🧭 **Vision** - Placement of the schedule application itself in the EKS-backed AWS target and in the Google Cloud and Azure containerised targets.
+When deploying to serverless environments, a schedule is a placeholder for a connection between a scheduler and a handler, which does not require a VPC of its own; the link instead places the schedule's handlers in the VPC. See [placing an application component in a VPC](/docs/framework/applications/resources/celerity-vpc#placing-an-application-component-in-a-vpc).
+On Amazon ECS, the link places the ECS service running the schedule application.
 
 [Read more about Celerity VPCs](/docs/framework/applications/resources/celerity-vpc)
 
@@ -210,9 +202,7 @@ When deploying to serverless environments, a schedule is a placeholder for a con
 
 ### `celerity/handler`
 
-Handlers contain the work the functionality that runs when a schedule is triggered.
-
-✅ **Available in v0**
+Handlers contain the functionality that runs when a schedule is triggered.
 
 [Read more about Celerity handlers](/docs/framework/applications/resources/celerity-handler)
 
@@ -224,8 +214,6 @@ A schedule application can link to a secret and configuration store to access co
 <Callout title="Note" type="info">
 Where an application is made up of a composition of consumers, an API, schedules or other triggers, a `celerity/config` resource only needs to be linked to one of the application resource types.
 </Callout>
-
-✅ **Available in v0**
 
 [Read more about Celerity config](/docs/framework/applications/resources/celerity-config)
 
@@ -282,8 +270,6 @@ This section covers the target environments available today. For how `celerity/s
 
 ### Local Development
 
-✅ **Available in v0**
-
 In the local development environment, a schedule application is deployed as a containerised version of the Celerity runtime that consumes a stream from Valkey as per the behaviour defined in the [`celerity/consumer`](/docs/framework/applications/resources/celerity-consumer#local-development) resource type.
 Schedules are registered as a cron job running on a local container that will send a message to a stream dedicated to scheduled events in Valkey that will be consumed by the Celerity runtime.
 
@@ -291,24 +277,18 @@ Links from VPCs to schedules are ignored for this environment as the schedule ap
 
 ### AWS
 
-✅ **Available in v0** for [ECS](#ecs).
-
-🧭 **Vision** for [EKS](/docs/framework/design-notes/amazon-eks#celerityschedule).
-
 In the AWS environment, a schedule application is deployed as a containerised version of the Celerity runtime that polls a queue for scheduled event payloads.
 
 An SQS queue is created and wired up to the scheduled trigger in an Amazon EventBridge rule that is provisioned with the value of the `schedule` field defined in the `celerity/schedule` resource as the trigger.
 The queue is then polled by the Celerity runtime for messages that contain the payload to trigger the handler(s) in the schedule application.
 
-Schedule applications can be deployed to [ECS](https://aws.amazon.com/ecs/) or [EKS](https://aws.amazon.com/eks/) (see the [Amazon EKS design notes](/docs/framework/design-notes/amazon-eks)) backed by [Fargate](https://aws.amazon.com/fargate/) or [EC2](https://aws.amazon.com/ec2/) using [deploy configuration](/docs/cli/app-deploy-configuration) for the AWS target environment.
+Schedule applications are deployed to [ECS](https://aws.amazon.com/ecs/) backed by [Fargate](https://aws.amazon.com/fargate/) or [EC2](https://aws.amazon.com/ec2/) using [compute configuration](/docs/framework/applications/compute-configuration#aws-configuration-options) in the app deploy configuration file.
 
 #### ECS
 
-✅ **Available in v0**
-
 When a schedule application is deployed to ECS, a new cluster is created for the application. A service is provisioned within the cluster to run the application.
 
-The service is deployed with an auto-scaling group that will scale the number of tasks running the application based on the CPU and memory usage of the tasks. The auto-scaling group will scale the desired task count with a minimum of 1 task and a maximmum of `N` tasks depending on the [app environment](/docs/cli/app-deploy-configuration#structure).
+The service is deployed with an auto-scaling group that will scale the number of tasks running the application based on the CPU and memory usage of the tasks. The auto-scaling group will scale the desired task count with a minimum of 1 task and a maximum of `N` tasks depending on the [app environment](/docs/cli/app-deploy-configuration#structure).
 
 The default maximum number of tasks is 3 for `development` app environments and 6 for `production` app environments. Deploy configuration can be used to override this behaviour.
 
@@ -322,7 +302,7 @@ The CPU to memory ratio used by default for AWS deployments backed by EC2 is tha
 
 Fargate-backed ECS deployments use the same CPU to memory ratios allowed for Fargate tasks as per the [task definition parameters](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html#task_size).
 
-If memory and CPU is not defined in the deploy configuration and can not be derived from the handlers, some defaults will be set. For an EC2-backed cluster, the task housing the containers that make  up the service for the schedule application will be deployed with less than 50 percent of memory and 0.8 vCPUs. Less than half of the memory and CPU is allocated to the EC2 instance to allow for smooth deployments of new versions of the application, this is done by making sure there is enough memory and CPU available to the ECS agent. The exact memory usage values for the defaults would be 1,792MB for production app environments and 870MB for development app environments.
+If memory and CPU is not defined in the deploy configuration and can not be derived from the handlers, some defaults will be set. For an EC2-backed cluster, the task housing the containers that make up the service for the schedule application will be deployed with less than 50 percent of memory and 0.8 vCPUs. Less than half of the memory and CPU is allocated to the EC2 instance to allow for smooth deployments of new versions of the application, this is done by making sure there is enough memory and CPU available to the ECS agent. The exact memory usage values for the defaults would be 1,792MB for production app environments and 870MB for development app environments.
 
 For a Fargate-backed cluster, in production app environments, the task housing the containers that make up the service for the application will be deployed with 2GB of memory and 1 vCPU. In development app environments, the task for the schedule application will be deployed with 1GB of memory and 0.5 vCPUs.
 
@@ -330,25 +310,20 @@ A sidecar [ADOT collector](https://aws-otel.github.io/docs/getting-started/colle
 
 ### AWS Serverless
 
-✅ **Available in v0**
-
 In the AWS Serverless environment, schedule applications are deployed as EventBridge scheduled rule triggers for the AWS Lambda handlers defined for the schedule application.
 
 When tracing is enabled, an [ADOT lambda layer](https://aws-otel.github.io/docs/getting-started/lambda) is bundled with and configured to instrument each handler to collect traces and metrics. Traces are only collected when tracing is enabled for the handlers that process messages.
 
 ## Configuration Mappings
 
-### Serverless Event-Driven Flows
+The following table shows how `celerity/schedule` configuration fields map to AWS services on AWS Lambda and Amazon ECS.
 
-The following is a table of `celerity/schedule` configuration fields and how they map to different target environments when the Celerity application is deployed as a Serverless event-driven flow[^1].
+| Celerity Schedule | AWS Lambda | Amazon ECS |
+|---|---|---|
+| `schedule` | Amazon EventBridge rule schedule expression - [cron and rate expressions](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-scheduled-rule-pattern.html#eb-cron-expressions) | Amazon EventBridge rule schedule expression, with the rule sending a message to an SQS queue |
+| `input` | Delivered in the event payload to the handler | Delivered in the SQS message body to the handler |
 
-Celerity Schedule      | AWS EventBridge                                          | Google Cloud Scheduler       | Azure Function Trigger
----------------------- | -------------------------------------------------------- | ---------------------------- | ------------------------------------
-schedule               | schedule - [cron and rate expressions](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-scheduled-rule-pattern.html#eb-cron-expressions)                                              | schedule - [cron expression](https://cloud.google.com/scheduler/docs/configuring/cron-job-schedules)                        | schedule - [NCRONTAB expression](https://github.com/atifaziz/NCrontab)
-input                  | Delivered in the message body to the handler              | Delivered in the message body to the handler | Delivered in the message body to the handler
-
-
-[^1]: Examples of Serverless event-driven flows include [Amazon Event Bridge triggerring AWS Lambda Functions](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-run-lambda-schedule.html), [Google Cloud Scheduler with Pub/Sub and Google Cloud Functions](https://cloud.google.com/scheduler/docs/tut-gcf-pub-sub), and [Timer triggers for Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-timer?tabs=python-v2%2Cisolated-process%2Cnodejs-v4&pivots=programming-language-javascript).
+For how these fields map on envisioned target environments, see the [Cloud Functions](/docs/framework/design-notes/google-cloud#cloud-functions-3) and [Azure Functions](/docs/framework/design-notes/azure#azure-functions-3) design notes.
 
 ## App Deploy Configuration
 
@@ -359,3 +334,5 @@ This section lists the configuration options that can be set in the `deployTarge
 ### Compute Configuration
 
 Compute configuration that can be used for the `celerity/api`, `celerity/consumer` and `celerity/schedule` resource types is documented [here](/docs/framework/applications/compute-configuration). Options for envisioned target environments are in the [target design notes](/docs/framework/design-notes#target-environments).
+
+[^1]: For example, [Amazon EventBridge triggering AWS Lambda functions](https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-run-lambda-schedule.html).

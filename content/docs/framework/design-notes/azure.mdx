@@ -311,6 +311,8 @@ The [OpenTelemetry Operator](https://opentelemetry.io/docs/kubernetes/operator/)
 
 On Azure Functions, Azure Functions with [timer triggers](https://learn.microsoft.com/en-us/azure/azure-functions/functions-create-scheduled-function) are deployed for the handlers.
 
+The `schedule` field would be converted to an [NCRONTAB expression](https://github.com/atifaziz/NCrontab) for the [timer trigger](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-timer), and `input` delivered in the trigger payload to the handler.
+
 When it comes to metrics and tracing for the Azure Functions that process messages, traces and metrics go to Application Insights by default, from which you can export logs, traces and metrics to other tools like Grafana with plugins that use Azure Monitor as a data source.
 [OpenTelemetry for Azure Functions](https://learn.microsoft.com/en-us/azure/azure-functions/opentelemetry-howto?tabs=otlp-export&pivots=programming-language-csharp) is also supported for some languages, you can use the [`azure.serverless.functions.otel`](#azureserverlessfunctionsotel) deploy configuration option to enable OpenTelemetry for Azure Functions.
 

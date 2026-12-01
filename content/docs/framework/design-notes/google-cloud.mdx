@@ -201,6 +201,8 @@ A sidecar [OpenTelemetry Collector](https://github.com/GoogleCloudPlatform/opent
 
 When a schedule application is deployed to GKE, a Cloud Scheduler job is created to run on the schedule defined in the `schedule` field of the `celerity/schedule` resource. The Cloud Scheduler job is configured to send a message to a Pub/Sub topic which the Celerity runtime will poll for messages.
 
+The schedule's `queueId` output would be the ID of this Pub/Sub topic, for example `projects/my-project/topics/my-topic`.
+
 In the GKE environment, the Celerity runtime will use a [pull subscription](https://cloud.google.com/pubsub/docs/pull) to poll a Pub/Sub topic for messages from a Pub/Sub topic.
 
 When a schedule application is first deployed to GKE, a new cluster is created for the application unless you specify an existing cluster to use in the deploy configuration.
@@ -233,6 +235,8 @@ The [OpenTelemetry Operator](https://cloud.google.com/blog/topics/developers-pra
 ### Cloud Functions
 
 On Cloud Functions, scheduled applications are deployed as Google Cloud Functions that are triggered by a Pub/Sub topic to which a Cloud scheduler job sends messages at the scheduled time or interval defined in the `schedule` field of the `celerity/schedule` resource.
+
+The `schedule` field would be converted to a Cloud Scheduler [cron expression](https://cloud.google.com/scheduler/docs/configuring/cron-job-schedules) (see [Cloud Scheduler with Pub/Sub and Cloud Functions](https://cloud.google.com/scheduler/docs/tut-gcf-pub-sub)), and `input` delivered in the message body to the handler.
 
 When tracing is enabled, the built-in Google Cloud metrics and tracing offerings will be used to collect traces and metrics for the handlers. Traces and metrics can be collected in to tools like Grafana with plugins that use Google Cloud Trace as a data source. You can export logs and metrics to other tools like Grafana with plugins that use Google Cloud Logging and Monitoring as a data source.
 
