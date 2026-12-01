@@ -523,17 +523,17 @@ string
 
 In the Google Cloud environment, secrets and configuration is stored with the [Google Cloud Secret Manager](https://cloud.google.com/secret-manager/docs) service.
 
-A secret store will be stored as a single secret in the Secret Manager service as a JSON-encoded string of key/value pairs.
+A secret store will be stored as a single secret in the Secret Manager service as a JSON-encoded string of key/value pairs. The store's `id` output would take a form such as `projects/my-project/secrets/my-secret`.
 
 The maximum size of a secret in Google Cloud Secret Manager is 64KB, if the secret store exceeds this size, saving the secret will fail. To get around this you can split your secrets and configuration across multiple `celerity/config` resources.
 
 If `replicate` is set to `true`, the secret store will be replicated across multiple regions in a way that is managed by Google Cloud through the [Automatic](https://cloud.google.com/secret-manager/docs/choosing-replication#automatic) replication policy.
 
-The `encryptionKeyId` field is not supported in Google Cloud Secret Manager, Google Cloud manages encryption keys for you.
+When `encryptionKeyId` is provided, it would be used as a [customer-managed encryption key](https://cloud.google.com/secret-manager/docs/cmek) (CMEK) from Cloud KMS for the secret. `encryptionKeyId` would be the key's full resource name (`projects/<project>/locations/<location>/keyRings/<keyRing>/cryptoKeys/<key>`). With the automatic replication policy used when `replicate` is `true`, the key must be in the `global` Cloud KMS location. When `replicate` is not set, the secret would use a user-managed replication policy with a single replica in the deployment's region, and the key must be in that region. Celerity would grant the Secret Manager service agent the `roles/cloudkms.cryptoKeyEncrypterDecrypter` role on the key, which Secret Manager needs to use it. When `encryptionKeyId` is not provided, Google Cloud manages the encryption keys.
 
 ### Rotation
 
-When the `rotation` field is set in the `celerity/config` resource, Celerity will automatically rotate secrets that are managed by Celerity.
+When the `rotation` field is set in the `celerity/config` resource, Celerity would automatically rotate secrets that are managed by Celerity.
 This is only applicable to secrets that are auto-populated by Celerity for links between handlers or application resource types and infrastructure resources.
 A google cloud function will be created to rotate secrets, which will be triggered by a Cloud Scheduler job to rotate the secrets in the store based on the `period` (in days) specified in the rotation configuration.
 This google cloud function will have permissions to update the specific infrastructure resources that the config store is linked to, such as an SQL database or a cache.

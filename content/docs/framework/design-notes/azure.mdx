@@ -494,7 +494,7 @@ Message sessions are only supported in the Standard and Premium service tiers of
 
 In the Azure environment, secrets and configuration is stored with the [Azure Key Vault](https://docs.microsoft.com/en-us/azure/key-vault/general/overview) service.
 
-A secret store will be stored as a single secret in the Key Vault service as a JSON-encoded string of key/value pairs.
+A secret store will be stored as a single secret in the Key Vault service as a JSON-encoded string of key/value pairs. The store's `id` output would be the secret name, such as `my-secret`.
 
 The maximum size of a secret in Azure Key Vault is 25KB, if the secret store exceeds this size, saving the secret will fail. To get around this you can split your secrets and configuration across multiple `celerity/config` resources.
 
@@ -504,7 +504,7 @@ The `encryptionKeyId` field is not supported in Azure Key Vault, Azure manages e
 
 ### Rotation
 
-When the `rotation` field is set in the `celerity/config` resource, Celerity will automatically rotate secrets that are managed by Celerity.
+When the `rotation` field is set in the `celerity/config` resource, Celerity would automatically rotate secrets that are managed by Celerity.
 This is only applicable to secrets that are auto-populated by Celerity for links between handlers or application resource types and infrastructure resources.
 An azure function will be created to rotate secrets, which will be triggered by a Timer Trigger to rotate the secrets in the store based on the `period` (in days) specified in the rotation configuration.
 This azure function will have permissions to update the specific infrastructure resources that the config store is linked to, such as an SQL database or a cache.

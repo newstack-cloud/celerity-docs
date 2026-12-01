@@ -6,40 +6,46 @@ description: Celerity Config resource type
 **`celerity/config`**
 
 **Spec Version:** `v2026-02-27-draft`  
-**Ecosystem Compatibility:** v0 (Current) / Vision
+**Ecosystem Compatibility:** [v0 (Current) / Vision](/docs/framework/versions)
 
 **blueprint transform:** `celerity-2026-02-27-draft`
 
-<Callout title="Ecosystem Compatibility" type="info">
-- **v0 (Current)**: AWS only, supporting AWS Secrets Manager and AWS SSM Parameter Store.
-- **Vision**: Multi-cloud, supporting Google Cloud Secret Manager and Azure Key Vault in addition to AWS Secrets Manager and AWS SSM Parameter Store.
-
-Read more about Celerity versions [here](/docs/framework/versions).
-</Callout>
-
 The `celerity/config` resource type defines a secrets and configuration store to be used by a Celerity application.
+
+## Availability
+
+This page is the full specification for `celerity/config`. The table shows which parts of it work today on each target environment.
+
+| | [Local development](#local-development) | [AWS](#aws) | [Google Cloud](/docs/framework/design-notes/google-cloud#celerityconfig) | [Azure](/docs/framework/design-notes/azure#celerityconfig) |
+|---|:-:|:-:|:-:|:-:|
+| [Config stores](#specification) | ✅ | ✅ | 🧭 | 🧭 |
+| [Linking from applications and handlers](#linked-from) | ✅ | ✅ | 🧭 | 🧭 |
+| [Linked resource details](#linked-resource-details) | ✅ | ✅ | 🧭 | 🧭 |
+| [Replication](#replicate) | — | ✅ | 🧭 | 🧭 |
+| [Custom encryption keys](#encryptionkeyid) | — | ✅ | 🧭 | 🧭 |
+| [Secret rotation](#rotation) | — | 🧭 | 🧭 | 🧭 |
+
+✅ Available · 🧭 [Vision](/docs/framework/versions#the-vision---where-celerity-could-go), not yet committed · — Doesn't apply to this target
+
+The AWS column covers both AWS deploy targets: config stores are deployed the same way for applications on Amazon ECS (`aws`) and AWS Lambda (`aws-serverless`). Columns marked 🧭 link to [target design notes](/docs/framework/design-notes#target-environments), which describe how `celerity/config` is likely to work on targets that are not available yet.
+
+Local development keeps each store as one unencrypted JSON value in Valkey, so `replicate`, `encryptionKeyId` and `rotation` have no effect there, and `plaintext` does not change how values are stored. Local values are loaded from the store's YAML files in the project's config and secrets directories rather than from `values`. Fields that are not in the table, such as `name` and `plaintext`, work wherever config stores are available.
 
 ## Specification
 
 The specification is the structure of the resource definition that comes under the `spec` field of the resource in a blueprint.
 The rest of this section lists fields that are available to configure the `celerity/config` resource followed by examples of different configurations for the resource and how secret and configuration stores are implemented in target environments along with additional documentation.
 
-Depending on the target environment, secrets and configuration for an application will be stored in one of two ways.
-This first would be an encrypted collection of key value pairs that will typically be a JSON-encoded string.
-The second would be a set of individually encrypted secrets and plain text configuration values, where non-sensitive configuration values will need to be specified in the `plaintext` field of the resource spec.
+Secrets and configuration for an application are stored in one of two ways, depending on the target environment and on whether the `plaintext` field is set.
+The first is an encrypted collection of key value pairs that will typically be a JSON-encoded string.
+The second is a set of individually encrypted secrets and plain text configuration values, where non-sensitive configuration values will need to be specified in the `plaintext` field of the resource spec.
 
 You have 2 options for configuring a Celerity application, use a secret and configuration store or environment variables. It is recommended to use a secret and configuration store, or at least a combination of both, where environment variables for your application are sourced at build time from a secrets and configuration store. Celerity facilitates the latter with annotations that can be used with the application resource types such as `celerity/api`.
-
-<Callout title="Feature Availability" type="info">
-- ✅ **Available in v0** - Features currently supported
-- 🔄 **Planned for v0** - Features coming in future v0 evolution
-- 🧭 **Vision** - Part of the vision for Celerity, not yet committed
-</Callout>
 
 ### name
 
 A unique name to use for the secret and configuration store.
-If a name is not provided, a unique name will be generated for based on the blueprint that the secret and configuration store is defined in.
+If a name is not provided, the resource's name in the blueprint is used.
 
 **type**
 
@@ -50,14 +56,7 @@ string
 A map of key/value pairs to be stored in the secret and configuration store.
 All values defined here will be stored as encrypted secrets, unless the key is included in the `plaintext` field, indicating that the value is a non-sensitive configuration value.
 
-<Callout title="Warning" type="warning">
-If the keys defined in this field clash with auto-generated secrets and configurations that are created and populated for linked resources, the values in this field will be overwritten.
-
-Usually, auto-generated secrets and configurations will be prefixed by the special prefix `CELERITY_APP_` used internally by Celerity in the runtime and SDK to load secrets and configuration values for your handlers.
-To avoid values defined in this field being overwritten, avoid using the `CELERITY_APP_` prefix in your config value keys.
-</Callout>
-
-✅ **Available in v0**
+Details of [linked resources](#linked-resource-details) are kept in a separate store that Celerity manages, so keys defined here cannot clash with them.
 
 **type**
 
@@ -69,8 +68,6 @@ A list of keys that do not hold sensitive values and should be stored as plain t
 
 Depending on the target environment, these values may be stored as plain text or included in a JSON-encoded string of key/value pairs that is stored as an encrypted secret.
 
-✅ **Available in v0**
-
 **type**
 
 array[string]
@@ -80,8 +77,6 @@ array[string]
 A boolean value indicating whether the secret and configuration store should be replicated across multiple regions.
 Celerity will attempt to replicate the secret and configuration store across multiple regions if the target environment supports it, see the [target environments documentation](#target-environments) for more information on how this is implemented.
 
-✅ **Available in v0**
-
 **type**
 
 boolean
@@ -90,8 +85,6 @@ boolean
 
 The ID of the encryption key to use for encrypting secrets in the store.
 A default, platform-specific encryption key will be used if this field is not provided.
-
-✅ **Available in v0**
 
 **type**
 
@@ -104,7 +97,9 @@ This is only applicable to secrets that are auto-populated by Celerity for links
 
 If not set, secrets managed by Celerity will not be rotated automatically.
 
-🧭 **Vision** - Secret rotation is not yet committed.
+<Callout title="Not yet available" type="warning">
+**Secret rotation is part of the [vision](/docs/framework/versions#the-vision---where-celerity-could-go) and is not available on any target environment yet.**
+</Callout>
 
 **type**
 
@@ -131,15 +126,11 @@ string
 
 **examples**
 
-`arn:aws:secretsmanager:us-west-2:123456789012:secret:my-secret-123456` (AWS Secrets Manager)
+`arn:aws:secretsmanager:us-west-2:123456789012:secret:/celerity/my-app/app-config-a1b2c3` (AWS Secrets Manager)
 
-`arn:aws:ssm:us-west-2:123456789012:parameter/app/config/*` (AWS Parameter Store)
+`/celerity/my-app/app-config` (AWS Parameter Store)
 
-_A prefix is used for AWS parameter store as each parameter will have its own resource in AWS._
-
-`projects/my-project/secrets/my-secret` (Google Cloud)
-
-`my-secret` (Azure)
+_A path prefix is used for AWS Parameter Store as each value is stored as its own parameter beneath it._
 
 ## Data Types
 
@@ -165,23 +156,11 @@ ___
 
 An API can link to a store to access secrets and configuration at runtime, linking an application to a config resource will automatically make secrets and configuration accessible to all handlers in the application without having to link each handler to the config resource.
 
-✅ **Available in v0**
-
 [Read more about Celerity APIs](/docs/framework/applications/resources/celerity-api)
-
-### `celerity/workflow`
-
-A workflow can link to a store to access secrets and configuration at runtime, linking an application to a config resource will automatically make secrets and configuration accessible to all handlers in the application without having to link each handler to the config resource.
-
-🧭 **Vision** - This link is applicable for workflow applications.
-
-[Read more about Celerity workflows](/docs/framework/design-notes/celerity-workflow)
 
 ### `celerity/consumer`
 
 A consumer can link to a store to access secrets and configuration at runtime, linking an application to a config resource will automatically make secrets and configuration accessible to all handlers in the application without having to link each handler to the secret store.
-
-✅ **Available in v0**
 
 [Read more about Celerity consumers](/docs/framework/applications/resources/celerity-consumer)
 
@@ -189,15 +168,11 @@ A consumer can link to a store to access secrets and configuration at runtime, l
 
 A schedule application can link to a store to access secrets and configuration at runtime, linking an application to a config resource will automatically make secrets and configuration accessible to all handlers in the application without having to link each handler to the config resource.
 
-✅ **Available in v0**
-
 [Read more about Celerity schedules](/docs/framework/applications/resources/celerity-schedule)
 
 ### `celerity/handler`
 
 When a handler links out to a config resource, it will be configured with permissions and environment variables that will enable the handler to fetch secrets and configuration. Secrets and configuration will be fetched and passed into your handlers when they are created with the handlers SDK.
-
-✅ **Available in v0**
 
 [Read more about Celerity handlers](/docs/framework/applications/resources/celerity-handler)
 
@@ -297,12 +272,32 @@ resources:
       encryptionKeyId: "${variables.customEncryptionKeyId}"
 ```
 
-## Pre-population Behaviours
+## Linked Resource Details
 
-When an application or handler links to a config resource, Celerity will inspect the other resources in the blueprint to determine if any secrets or configuration need to be pre-populated in the config store.
-For example, if an application has handlers that link to an SQL database, Celerity will pre-populate the config store with the database connection details.
+Handlers need the details of the infrastructure they link to, such as a queue's URL or a database's host. Celerity does not write these into your `celerity/config` stores. It keeps them in a separate **resources** store that it creates and manages for the application, which the Celerity SDKs read from to set up their abstractions for queues, topics, data stores, buckets, caches and SQL databases. You don't need to load these values in your handler code, and keys in your own stores cannot clash with them.
 
-For resource types that have an abstraction in the handlers SDK (e.g. `celerity/topic`), the config store will be populated with secret and configuration values with special prefixes that can be picked up by the SDK (or runtime). What this means is that as a developer, you don't need to worry about loading secrets/configuration in your handler code or knowing the values of certain secrets that the handlers SDK will use. Secrets and configuration will also be passed into your `celerity/handler` functions to access values that are specific to the application.
+<Callout title="Reserved store name" type="warning">
+The resources store uses the name `resources`, so do not name one of your own `celerity/config` stores `resources`.
+</Callout>
+
+Each value is keyed by the linked resource's `name`, falling back to its name in the blueprint, with a suffix for connection details that have several parts (for example `orders-db_host` and `orders-db_port`).
+
+**AWS**
+
+The resources store is a set of [Parameter Store](https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-parameter-store.html) parameters under the path `/celerity/<appName>/resources`, created when at least one handler links to a queue, topic, data store, bucket, cache or SQL database. It holds an entry for each resource a handler links to:
+
+- The queue URL, topic ARN, table ARN or bucket name for queues, topics, data stores and buckets.
+- The host, port, authentication mode and TLS setting for caches and SQL databases.
+- For caches, whether cluster mode is enabled and, when `authMode` is `iam`, the ElastiCache user.
+- For SQL databases, the database name, engine, user and, when read replicas are enabled, the read replica host.
+
+Credentials are never copied into the resources store. For a cache or SQL database using `password` authentication, the store holds the ARN of the Secrets Manager secret that contains the credentials, and the SDK reads the secret from there, so rotated credentials are picked up.
+
+Handlers that link to at least one of these resources are given read access to the store's path, through the Lambda function's execution role or the ECS task role, along with the `CELERITY_CONFIG_RESOURCES_STORE_ID` environment variable holding the path.
+
+**Local development**
+
+The resources store is a single `resources` value in the same Valkey instance as your config stores, populated by `celerity dev run` for every queue, topic, data store, bucket, cache and SQL database in the blueprint. Caches and SQL databases get connection details for the local Valkey and PostgreSQL containers; SQL database credentials are fixed development values stored in the namespace directly, and caches need no password. Queues, topics, data stores and buckets are identified by name.
 
 ## Target Environments
 
@@ -310,13 +305,10 @@ This section covers the target environments available today. For how `celerity/c
 
 ### Local Development
 
-✅ **Available in v0**
-
 In the local development environment, secrets and configuration are stored as a key/value pair in a [valkey](https://github.com/valkey-io/valkey) instance running on a container network or directly on the host for a local or CI machine.
 The value will be the JSON-encoded string holding all the secrets and configuration values for the application.
 In the local development environment, the same valkey instance will be reused for config stores and cache resource types.
-Replication and encryption configuration will be ignored in the local development environment.
-Rotation configuration will also be ignored in the local development environment, secrets will not be rotated automatically.
+Replication, encryption and rotation configuration are ignored in the local development environment.
 
 <Callout title="No encryption in local & CI environments" type="warning">
 Application secrets are not encrypted in local & CI environment, this would be the same situation if `.env` or configuration files were being used on the developer's machine.
@@ -325,15 +317,11 @@ It is best to avoid storing any production secrets in your CI environments, howe
 
 ### AWS
 
-✅ **Available in v0**
-
 #### Secrets Manager (Default)
 
 In the AWS environment, by default, secrets and configuration is stored with the [AWS Secrets Manager](https://docs.aws.amazon.com/secretsmanager/latest/userguide/intro.html) service.
 
 As long as the `plaintext` field is omitted or empty, a secret store will be stored as a single secret in the Secrets Manager service as a JSON-encoded string of key/value pairs. When the `plaintext` field has at least one value, [Parameter Store](#parameter-store) will be used instead.
-
-A secret store will be stored as a single secret in the Secrets Manager service as a JSON-encoded string of key/value pairs.
 
 The maximum size of a secret in AWS Secrets Manager is 64KB, if the secret store exceeds this size, saving the secret will fail. To get around this you can split your secrets and configuration across multiple `celerity/config` resources.
 
@@ -359,12 +347,14 @@ If `replicate` is set to `true` and `encryptionKeyId` is provided, the encryptio
 
 #### Rotation
 
-🧭 **Vision** - Secret rotation is not yet committed.
+<Callout title="Not yet available" type="warning">
+**Secret rotation is not available yet.** The envisioned design for AWS is described here.
+</Callout>
 
-When the `rotation` field is set in the `celerity/config` resource, Celerity will automatically rotate secrets that are managed by Celerity.
+When the `rotation` field is set in the `celerity/config` resource, Celerity would automatically rotate secrets that are managed by Celerity.
 This is only applicable to secrets that are auto-populated by Celerity for links between handlers or application resource types and infrastructure resources.
-A lambda function will be created in each region that the config store is saved to, which will be triggered by a CloudWatch event rule to rotate the secrets in the store based on the `period` (in days) specified in the rotation configuration.
-This lambda function will have permissions to update the specific infrastructure resources that the config store is linked to, such as an SQL database or a cache.
+A Lambda function would be created in each region that the config store is saved to, triggered by an EventBridge schedule rule to rotate the secrets in the store based on the `period` (in days) specified in the rotation configuration.
+This Lambda function would have permissions to update the specific infrastructure resources that the config store is linked to, such as an SQL database or a cache.
 
 ## App Deploy Configuration
 
@@ -373,8 +363,6 @@ Configuration specific to a target environment can be defined for `celerity/conf
 This section lists the configuration options that can be set in the `deployTarget.config` object in the app deploy configuration file.
 
 ### AWS Configuration Options
-
-✅ **Available in v0**
 
 #### aws.config.replicateRegions
 
