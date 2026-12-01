@@ -6,40 +6,46 @@ description: Celerity Queue resource type
 **`celerity/queue`**
 
 **Spec Version:** `v2026-02-27-draft`  
-**Ecosystem Compatibility:** v0 (Current) / Vision
+**Ecosystem Compatibility:** [v0 (Current) / Vision](/docs/framework/versions)
 
 **blueprint transform:** `celerity-2026-02-27-draft`
-
-<Callout title="Ecosystem Compatibility" type="info">
-- **v0 (Current)**: AWS only, supporting Amazon SQS queues.
-- **Vision**: Multi-cloud, supporting Amazon SQS, Google Cloud Pub/Sub, Google Cloud Tasks, Azure Service Bus queues and Azure Storage queues.
-
-Read more about Celerity versions [here](/docs/framework/versions).
-</Callout>
 
 The `celerity/queue` resource type is used to define a queue that can be used for asynchronous processing of messages in a Celerity application. This resource type is typically used in conjunction with the `celerity/consumer` resource type to process messages from the queue and a handler in any application type that can write messages to the queue.
 
 Queues are usually used within the context of a single application to carry out asynchronous processing. For asynchronous messaging between decoupled applications, you should use a `celerity/topic` defined in a producer application or shared blueprint in conjunction with a `celerity/consumer` application.
+
+## Availability
+
+This page is the full specification for `celerity/queue`. The table shows which parts of it work today on each target environment.
+
+| | [Local development](#local-development) | [AWS](#aws) | [Google Cloud](/docs/framework/design-notes/google-cloud#celerityqueue) | [Azure](/docs/framework/design-notes/azure#celerityqueue) |
+|---|:-:|:-:|:-:|:-:|
+| [Queues](#specification) | ✅ | ✅ | 🧭 | 🧭 |
+| [FIFO queues](#fifo) | — | ✅ | 🧭 | 🧭 |
+| [Dead-letter queues](#celerityqueue--celerityqueue) | ✅ | ✅ | 🧭 | 🧭 |
+| [Custom encryption keys](#encryptionkeyid) | — | ✅ | 🧭 | 🧭 |
+| [Bucket events](#celeritybucket--celerityqueue) | ✅ | ✅ | 🧭 | 🧭 |
+| [Forwarding to a topic](#celeritytopic) | ✅ | ✅ | 🧭 | 🧭 |
+
+✅ Available · 🧭 [Vision](/docs/framework/versions#the-vision---where-celerity-could-go), not yet committed · — Doesn't apply to this target
+
+The AWS column covers both AWS deploy targets: queues are deployed the same way for applications on Amazon ECS (`aws`) and AWS Lambda (`aws-serverless`). Columns marked 🧭 link to [target design notes](/docs/framework/design-notes#target-environments), which describe how `celerity/queue` is likely to work on targets that are not available yet.
+
+Local development delivers messages in the order they were added without configuring `fifo`, but does not deduplicate them. It also does not encrypt messages, so `encryptionKeyId` is not used there. Fields that are not in the table, such as `name` and `visibilityTimeout`, work wherever queues are available.
 
 ## Specification
 
 The specification is the structure of the resource definition that comes under the `spec` field of the resource in a blueprint.
 The rest of this section lists fields that are available to configure the `celerity/queue` resource followed by examples of different configurations for the resource and how queues are implemented in target environments along with additional documentation.
 
-<Callout title="Feature Availability" type="info">
-- ✅ **Available in v0** - Features currently supported
-- 🔄 **Planned for v0** - Features coming in future v0 evolution
-- 🧭 **Vision** - Part of the vision for Celerity, not yet committed
-</Callout>
-
 ### name
 
 The unique name of the queue. If a name is not provided, a unique name will be generated for the queue based on the blueprint that the queue is defined in.
 
-Depending on the target environment, if `fifo` is set to `true`, the name must end with `.fifo` to indicate that the topic is a FIFO (first in, first out) queue.
+On AWS, if `fifo` is set to `true`, the name must end with `.fifo` to indicate that the queue is a FIFO (first in, first out) queue.
 
 <Callout title="Warning" type="warning">
-Depending on the target environment, when you specify a name, you may not be able to perform updates that require replacing the queue, if you need to replace the queue, you may need to specify a new name.
+When you specify a name, you can not perform updates that require replacing the queue on AWS; if you need to replace the queue, specify a new name.
 </Callout>
 
 **type**
@@ -48,9 +54,9 @@ string
 
 ### fifo
 
-If set to `true`, the queue will be configured as a FIFO (first in, first out) queue. This means that messages are guaranteed be processed in the order they are received and that duplicates will not be introduced.
+If set to `true`, the queue will be configured as a FIFO (first in, first out) queue. This means that messages are processed in the order they are received and that duplicates will not be introduced.
 
-✅ **Available in v0**
+On AWS, an SQS FIFO queue orders messages within a message group and drops messages sent with a deduplication ID that it has already seen in the last 5 minutes. Content-based deduplication is not enabled, so each message must be sent with a message group ID and a deduplication ID.
 
 **type**
 
@@ -64,8 +70,6 @@ boolean
 
 The time in seconds that a message is hidden from all but the current consumer after it has been received from the queue. This maps to different underlying properties for different target environments, see the [Target Environments](#target-environments) section for more details.
 
-✅ **Available in v0**
-
 **type**
 
 integer
@@ -73,8 +77,6 @@ integer
 ### encryptionKeyId
 
 The ID of the encryption key to use for encrypting messages in the queue at rest and in transit (depending on the target environment). This is an optional field and can be used to specify a custom encryption key for the queue. If not specified, default encryption will be used if the target environment comes with encryption by default.
-
-✅ **Available in v0**
 
 **type**
 
@@ -84,13 +86,9 @@ string
 
 `arn:aws:kms:us-east-1:123456789012:key/abcd1234-56ef-78gh-90ij-klmnopqrstuv` (AWS)
 
-`projects/your-project-id/locations/us-east1/keyRings/your-key-ring-name/cryptoKeys/your-key-name` (Google Cloud)
-
-`https://mykeyvault.vault.azure.net/keys/MyRSAKey/859e54971b3e4866a51595456f64f1dd` (Azure)
-
 ## Annotations
 
-Annotations define additional metadata that can determine the behaviour of the resource in relation to other resources in the blueprint to add behaviour to a resource that is not in the spec.
+Annotations define additional metadata that can determine the behaviour of the resource in relation to other resources in the blueprint or to add behaviour to a resource that is not in the spec.
 
 ### `celerity/queue` 🔗 `celerity/queue`
 
@@ -100,10 +98,8 @@ The only supported relationship between queues is that the parent queue (definin
 
 #### celerity.queue.deadLetterMaxAttempts
 
-The maximum number of attempts to process a message before it is moved to the linked dead-letter queue. This is an optional annotation and if not specified, the default value will be used based on the target environment.
+The maximum number of attempts to process a message before it is moved to the linked dead-letter queue. This is an optional annotation; on AWS, the default is `10`.
 This annotation is set on the **parent** (source) queue — the one that defines the `linkSelector` pointing at its dead-letter queue — and configures that queue's redrive behaviour. (On AWS, for example, it maps to the `maxReceiveCount` of the source queue's redrive policy.)
-
-✅ **Available in v0**
 
 **type**
 
@@ -118,8 +114,6 @@ The following annotations configure which object storage events (and key filters
 #### celerity.queue.bucket.events
 
 The object storage events from the linked bucket that should be delivered to the queue.
-
-✅ **Available in v0**
 
 **type**
 
@@ -138,7 +132,7 @@ string - Comma-separated list of events
 `created,deleted`
 
 <Callout title="Note" type="info">
-On FaaS/serverless target environments (e.g. `aws-serverless`), the `metadataUpdated` event has no equivalent and is ignored; the queue receives the `created` events by default.
+On AWS, the bucket sends events to the queue as S3 event notifications, which have no equivalent of `metadataUpdated`, so it is ignored; the queue receives the `created` events by default.
 </Callout>
 
 ___
@@ -146,8 +140,6 @@ ___
 #### celerity.queue.bucket.filterPrefix
 
 Restricts notifications delivered to the queue to object keys that begin with the given prefix.
-
-✅ **Available in v0**
 
 **type**
 
@@ -162,8 +154,6 @@ ___
 #### celerity.queue.bucket.filterSuffix
 
 Restricts notifications delivered to the queue to object keys that end with the given suffix.
-
-✅ **Available in v0**
 
 **type**
 
@@ -184,7 +174,6 @@ For example, if the resource name is `myQueue`, the output would be accessible v
 
 The ID of the created queue in the target environment.
 
-
 **type**
 
 string
@@ -193,17 +182,11 @@ string
 
 `arn:aws:sqs:us-east-1:123456789012:my-queue` (AWS)
 
-`projects/your-project-id/locations/us-central1/queues/my-queue` (Google Cloud)
-
-`my-queue` (Azure)
-
 ## Linked From
 
 ### `celerity/handler`
 
-When a queue is linked from a handler, the handler will be configured with permissions and environments to interact with the queue. If a secret store is associated with the handler or the application that is a part of, the queue configuration will be added sto the secret store instead of environment variables. You can use guides and templates to get an intuition for how to use the handlers SDK to interact with the queue or use a native SDK for the target environment.
-
-✅ **Available in v0**
+When a queue is linked from a handler, the handler will be configured with permissions and environment variables to interact with the queue. If a secret store is associated with the handler or the application that it is a part of, the queue configuration will be added to the secret store instead of environment variables. You can use guides and templates to get an intuition for how to use the handlers SDK to interact with the queue or use a native SDK for the target environment.
 
 [Read more about Celerity handlers](/docs/framework/applications/resources/celerity-handler)
 
@@ -214,25 +197,19 @@ When a queue is linked from a handler, the handler will be configured with permi
 A queue can link to another queue. The target queue will be used as a dead-letter queue for messages that cannot be processed after the maximum number of attempts have been reached by the parent queue.
 
 <Callout title="Warning" type="warning">
-In some target environments, the dead-letter queue must match the FIFO configuration of the parent queue, so if the parent queue is a FIFO queue, the dead-letter queue must also be a FIFO queue and vice versa.
+On AWS, the dead-letter queue must match the FIFO configuration of the parent queue, so if the parent queue is a FIFO queue, the dead-letter queue must also be a FIFO queue and vice versa.
 </Callout>
-
-✅ **Available in v0**
 
 ### `celerity/topic`
 
 When a queue links to a topic, messages received by the queue will be published to the topic. Intermediary serverless functions (if necessary) will be provisioned to enable message forwarding from the queue to the topic.
-This can be useful if a queue is used as the endpoint of a specific task that should be published to a topic for further processing or to send out notifications. 
-
-✅ **Available in v0**
+This can be useful if a queue is used as the endpoint of a specific task that should be published to a topic for further processing or to send out notifications.
 
 [Read more about Celerity topics](/docs/framework/applications/resources/celerity-topic)
 
 ### `celerity/consumer`
 
 A queue can link to a consumer application. The consumer application will be configured to process messages from the queue. The consumer application can be configured with a batch size to control how many messages it processes at once along with other configurations specific to consuming messages from a queue.
-
-✅ **Available in v0**
 
 [Read more about Celerity consumers](/docs/framework/applications/resources/celerity-consumer)
 
@@ -393,23 +370,19 @@ This section covers the target environments available today. For how `celerity/q
 
 ### Local Development
 
-✅ **Available in v0**
-
 In the local development environment, a queue is implemented as a [stream](https://valkey.io/topics/streams-intro/) in Valkey. Using a stream allows for reliable message delivery that provides parity with the behaviour of cloud queue services. The consumer will treat the stream as a queue by keeping track of an ID for the last message processed, this ID is stored as a key/value pair in the same valkey instance. On initialisation, the consumer reads the last processed ID from valkey and starts consuming messages from the stream that have an ID greater than the last processed ID. The last processed ID is set after each message has been successfully processed by a handler in the consumer application.
 
-A consumer of the queue will receive messages in the order they were aded to the stream, configuring FIFO (first in, first out) is not supported in the local development environment.
+A consumer of the queue will receive messages in the order they were added to the stream, configuring FIFO (first in, first out) is not supported in the local development environment.
 
-A visibility timeout (or lock duration) is implemented by using a Valkey list to store the IDs of messages that are currently being processed by a given consumer, where the consumer has an ID that is used to form the key for the list.
+A visibility timeout (or lock duration) is implemented with a Valkey key for each message that is being processed, of the form `celerity:consumer:{<service>}:lock:<message-id>`, set to expire after the visibility timeout. The consumer extends the lock when processing takes longer than that.
 
 A single instance of a valkey server is shared across the `celerity/topic`, `celerity/queue` and `celerity/cache` resource types in a Celerity application.
 
 <Callout title="No encryption in local & ci environments" type="warning">
-Queue messages ar enot encrypted at rest in local & CI envrionments, the `encryptionKeyId` field is not used.
+Queue messages are not encrypted at rest in local & CI environments, the `encryptionKeyId` field is not used.
 </Callout>
 
 ### AWS
-
-✅ **Available in v0**
 
 In the AWS environment, a queue is implemented as an [Amazon SQS](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html) queue.
 
@@ -417,7 +390,7 @@ The message retention period for SQS queues is set to 4 days by default, but can
 
 When a queue is configured to be a FIFO (first in, first out) queue, the name of the queue must end with `.fifo` to indicate that it is a FIFO queue. This is a requirement of SQS.
 
-The maximum message size for SQS queues is `262,144` bytes (256 KiB) which is the default maximum message size and the maximum size that can be configured for a queue. This can be reduced to a minimum of `1,024` bytes (1 KiB) if needed in the [`app deploy configuration`](#aws-configuration-options) file.
+The maximum message size for SQS queues is `1,048,576` bytes (1 MiB), which is the default maximum message size and the maximum size that can be configured for a queue. This can be reduced to a minimum of `1,024` bytes (1 KiB) if needed in the [`app deploy configuration`](#aws-configuration-options) file.
 
 The `visibilityTimeout` in the queue spec maps to the `VisibilityTimeout` property of the SQS queue.
 
@@ -426,8 +399,6 @@ When a queue is configured as the dead-letter queue for another queue, it will b
 ## App Deploy Configuration
 
 ### AWS Configuration Options
-
-✅ **Available in v0**
 
 #### aws.sqs.messageRetentionPeriod
 
@@ -462,7 +433,7 @@ integer
     "name": "aws",
     "appEnv": "production",
     "config": {
-        "aws.sqs.messageRetentionPeriod": 3600 // 1 day
+        "aws.sqs.messageRetentionPeriod": 3600 // 1 hour
     }
   }
 }
@@ -502,7 +473,7 @@ integer
     "name": "aws",
     "appEnv": "production",
     "config": {
-        "aws.sqs.myQueue.messageRetentionPeriod": 3600 // 1 day
+        "aws.sqs.myQueue.messageRetentionPeriod": 3600 // 1 hour
     }
   }
 }
@@ -511,7 +482,7 @@ integer
 #### aws.sqs.maxMessageSize
 
 The limit of how many bytes that a message can contain before Amazon SQS will reject the message.
-This can be a value ranging from `1,024` to `262,144` bytes (1 KiB to 256 KiB).
+This can be a value ranging from `1,024` to `1,048,576` bytes (1 KiB to 1 MiB).
 
 **Type**
 
@@ -523,7 +494,7 @@ integer
 
 **Default Value**
 
-`262,144` (256 KiB)
+`1,048,576` (1 MiB)
 
 **Minimum Value**
 
@@ -531,7 +502,7 @@ integer
 
 **Maximum Value**
 
-`262,144` (256 KiB)
+`1,048,576` (1 MiB)
 
 **Example**
 
@@ -550,7 +521,7 @@ integer
 #### aws.sqs.\<queue\>.maxMessageSize
 
 The limit of how many bytes that a message can contain before Amazon SQS will reject the message for a specific queue.
-This can be a value ranging from `1,024` to `262,144` bytes (1 KiB to 256 KiB).
+This can be a value ranging from `1,024` to `1,048,576` bytes (1 KiB to 1 MiB).
 `<queue>` is the name (key) of the queue resource in the blueprint, not the queue name in AWS.
 
 **Type**
@@ -563,7 +534,7 @@ integer
 
 **Default Value**
 
-`262,144` (256 KiB)
+`1,048,576` (1 MiB)
 
 **Minimum Value**
 
@@ -571,7 +542,7 @@ integer
 
 **Maximum Value**
 
-`262,144` (256 KiB)
+`1,048,576` (1 MiB)
 
 **Example**
 
