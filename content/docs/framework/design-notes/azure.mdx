@@ -513,6 +513,10 @@ This azure function will have permissions to update the specific infrastructure 
 
 Celerity VPCs are provisioned in Azure using VNets and associated networking resources. The Celerity VPC presets map to configurations of subnets, routing and access controls required for resources such as applications, databases and caches to be placed in the VNet. A [`referenced`](/docs/framework/applications/resources/celerity-vpc#mode) VNet is resolved by its Celerity `name`; as with AWS, Azure VNets are regional, so the referenced VNet must be in the same region as the resources placed into it.
 
+A VNet linked to a `celerity/api`, `celerity/consumer` or `celerity/schedule` would place the application component itself on the containerised `azure` target. The VNet's `id` output would be its name, such as `my-vnet`.
+
+The `celerity.handler.vpc.subnetType` annotation, and the component-level `celerity.<component>.vpc.subnetType` that cascades to handlers on `azure-serverless`, would have no effect: Azure Functions attach to a VNet through VNet integration, which does not offer a choice of public or private subnet.
+
 ## App Deploy Configuration
 
 These options would be set in the `deployTarget.config` object in the [app deploy configuration](/docs/cli/app-deploy-configuration) file for the `azure-serverless` target, and apply to every resource type deployed to it.

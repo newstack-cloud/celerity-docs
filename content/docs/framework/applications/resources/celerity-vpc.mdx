@@ -6,29 +6,36 @@ description: Celerity resource type for VPCs
 **`celerity/vpc`**
 
 **Spec Version:** `v2026-02-27-draft`  
-**Ecosystem Compatibility:** v0 (Current) / Vision
+**Ecosystem Compatibility:** [v0 (Current) / Vision](/docs/framework/versions)
 
 **blueprint transform:** `celerity-2026-02-27-draft`
 
-<Callout title="Ecosystem Compatibility" type="info">
-- **v0 (Current)**: AWS only, supporting Amazon VPCs.
-- **Vision**: Multi-cloud, supporting Amazon VPCs, Google Cloud VPCs and Azure VNets.
-
-Read more about Celerity versions [here](/docs/framework/versions).
-</Callout>
-
 The `celerity/vpc` resource type defines a virtual private cloud in which Celerity applications, databases and caches can be placed.
+
+## Availability
+
+This page is the full specification for `celerity/vpc`. The table shows which parts of it work today on each target environment.
+
+| | [Local development](#local-development) | [AWS](#aws) | [Google Cloud](/docs/framework/design-notes/google-cloud#celerityvpc) | [Azure](/docs/framework/design-notes/azure#celerityvpc) |
+|---|:-:|:-:|:-:|:-:|
+| [VPCs from presets](#preset) | — | ✅ | 🧭 | 🧭 |
+| [Sharing a VPC across applications](#mode) | — | ✅ | 🧭 | 🧭 |
+| [Placing handlers](#celerityhandler) | — | ✅ | 🧭 | 🧭 |
+| [Placing APIs, consumers and schedules](#placing-an-application-component-in-a-vpc) | — | ✅ | 🧭 | 🧭 |
+| [Placing caches and SQL databases](#links-to) | — | ✅ | 🧭 | 🧭 |
+| [Restricting outbound access](#restricting-outbound-access) | — | ✅ | 🧭 | 🧭 |
+| [Subnet type for serverless handlers](#subnet-placement-in-serverless-environments) | — | ✅ | — | — |
+
+✅ Available · 🧭 [Vision](/docs/framework/versions#the-vision---where-celerity-could-go), not yet committed · — Doesn't apply to this target
+
+The AWS column covers both AWS deploy targets: on AWS Lambda (`aws-serverless`) a VPC places the functions that run your handlers, and on Amazon ECS (`aws`) it places the single ECS service that runs the application's APIs, consumers and schedules. Placing handlers directly, restricting outbound access and choosing a subnet type apply to AWS Lambda only, since on Amazon ECS handlers run inside that one service. Columns marked 🧭 link to [target design notes](/docs/framework/design-notes#target-environments), which describe how `celerity/vpc` is likely to work on targets that are not available yet.
+
+VPCs are not provisioned in local development, where every component runs on the local container network. Fields that are not in the table, such as `name`, work wherever VPCs are available.
 
 ## Specification
 
 The specification is the structure of the resource definition that comes under the `spec` field of the resource in a blueprint.
 The rest of this section lists fields that are available to configure the `celerity/vpc` resource followed by examples of different configurations for the resource and how the VPC behaves in target environments along with additional documentation.
-
-<Callout title="Feature Availability" type="info">
-- ✅ **Available in v0** - Features currently supported
-- 🔄 **Planned for v0** - Features coming in future v0 evolution
-- 🧭 **Vision** - Part of the vision for Celerity, not yet committed
-</Callout>
 
 ### name (required)
 
@@ -53,8 +60,6 @@ This can be one of the following values:
 - `light-public`: A VPC with a public subnet in a single availability zone.
 
 For target environments that supports Dual-stack VPCs for Ipv4 and Ipv6 traffic, all presets will be configured to support both Ipv4 and Ipv6 traffic.
-
-✅ **Available in v0**
 
 **allowed values**
 
@@ -88,8 +93,6 @@ It does create the network access controls that this application's own handlers,
 This is what allows each application sharing a VPC to be deployed and destroyed independently.
 
 Sharing a VPC is supported within a single cloud account. Cross-account sharing is not supported, since an application would need permission to create network access controls in an account it does not deploy into.
-
-✅ **Available in v0**
 
 **allowed values**
 
@@ -126,10 +129,6 @@ string
 
 `vpc-1234567890` (AWS VPC)
 
-`projects/my-project/global/networks/my-vpc` (Google Cloud VPC)
-
-`my-vnet` (Azure VNet)
-
 ## Linked From
 
 VPC resources can not be linked to from other resources.
@@ -141,13 +140,9 @@ VPC resources can not be linked to from other resources.
 When a VPC resource links to a `celerity/api` resource, the VPC will be used to place the API in the target environment when the API is deployed as a containerised application.
 
 In serverless environments the API itself is managed by the cloud provider and is never deployed to a customer-managed network, so the placement [cascades to the API's handlers](#placing-an-application-component-in-a-vpc): every handler linked to the API is attached to the VPC as though it were linked to the `celerity/vpc` directly.
-The `celerity.api.vpc.egress` annotation narrows their outbound access, and on serverless targets that support it the `celerity.api.vpc.subnetType` annotation selects the subnet tier.
+The `celerity.api.vpc.egress` annotation narrows their outbound access, and on AWS Lambda the `celerity.api.vpc.subnetType` annotation selects the subnet tier.
 
-✅ **Available in v0** for serverless targets, where the link places the API's handlers.
-
-✅ **Available in v0** for the ECS-backed AWS target, where the link places the ECS service running the API and the load balancer fronting it.
-
-🧭 **Vision** - Placement of the API itself in the EKS-backed AWS target and in the Google Cloud and Azure containerised targets.
+On AWS Lambda the link places the API's handlers. On Amazon ECS it places the application's ECS service and the load balancer fronting the API.
 
 [Read more about Celerity APIs](/docs/framework/applications/resources/celerity-api)
 
@@ -156,8 +151,6 @@ The `celerity.api.vpc.egress` annotation narrows their outbound access, and on s
 When a VPC resource links to a `celerity/handler` resource, the VPC will be used to place the handler in the target environment when the handler is deployed as a part of a FaaS application.
 A link between a VPC and handler will have no effect on handlers in a containerised application.
 
-✅ **Available in v0**
-
 [Read more about Celerity handlers](/docs/framework/applications/resources/celerity-handler)
 
 ### `celerity/consumer`
@@ -165,13 +158,9 @@ A link between a VPC and handler will have no effect on handlers in a containeri
 When a VPC resource links to a `celerity/consumer` resource, the VPC will be used to place the consumer in the target environment when the consumer is deployed as a containerised application.
 
 In serverless environments the consumer is a binding between an event source and a handler with no compute of its own, so the placement [cascades to the consumer's handlers](#placing-an-application-component-in-a-vpc).
-The `celerity.consumer.vpc.egress` annotation narrows their outbound access, and on serverless targets that support it the `celerity.consumer.vpc.subnetType` annotation selects the subnet tier.
+The `celerity.consumer.vpc.egress` annotation narrows their outbound access, and on AWS Lambda the `celerity.consumer.vpc.subnetType` annotation selects the subnet tier.
 
-✅ **Available in v0** for serverless targets, where the link places the consumer's handlers.
-
-✅ **Available in v0** for the ECS-backed AWS target, where the link places the ECS service running the consumer application.
-
-🧭 **Vision** - Placement of the consumer application itself in the EKS-backed AWS target and in the Google Cloud and Azure containerised targets.
+On AWS Lambda the link places the consumer's handlers. On Amazon ECS it places the application's ECS service.
 
 [Read more about Celerity consumers](/docs/framework/applications/resources/celerity-consumer)
 
@@ -180,37 +169,21 @@ The `celerity.consumer.vpc.egress` annotation narrows their outbound access, and
 When a VPC resource links to a `celerity/schedule` resource, the VPC will be used to place the schedule application component in the target environment when the schedule is deployed as a containerised application.
 
 In serverless environments the schedule is a binding between a scheduler and a handler with no compute of its own, so the placement [cascades to the schedule's handlers](#placing-an-application-component-in-a-vpc).
-The `celerity.schedule.vpc.egress` annotation narrows their outbound access, and on serverless targets that support it the `celerity.schedule.vpc.subnetType` annotation selects the subnet tier.
+The `celerity.schedule.vpc.egress` annotation narrows their outbound access, and on AWS Lambda the `celerity.schedule.vpc.subnetType` annotation selects the subnet tier.
 
-✅ **Available in v0** for serverless targets, where the link places the schedule's handlers.
-
-✅ **Available in v0** for the ECS-backed AWS target, where the link places the ECS service running the schedule application.
-
-🧭 **Vision** - Placement of the schedule application component itself in the EKS-backed AWS target and in the Google Cloud and Azure containerised targets.
+On AWS Lambda the link places the schedule's handlers. On Amazon ECS it places the application's ECS service.
 
 [Read more about Celerity schedules](/docs/framework/applications/resources/celerity-schedule)
-
-### `celerity/workflow`
-
-When a VPC resource links to a `celerity/workflow` resource, the VPC will be used to place the workflow runtime service in the target environment. Workflows are always deployed as containerised services with the `aws`, `gcloud` or `azure` target environment, where they can also run on serverless container infrastructure such as AWS Fargate, Google Cloud Run or Azure Container Apps.
-
-🧭 **Vision** - A VPC resource would be able to link to `celerity/workflow` resources if workflows are built.
-
-[Read more about Celerity workflows](/docs/framework/design-notes/celerity-workflow)
 
 ### `celerity/cache`
 
 When a VPC resource links to a `celerity/cache` resource, the VPC will be used to place the cache instance or cluster in the target environment.
-
-✅ **Available in v0**
 
 [Read more about Celerity caches](/docs/framework/applications/resources/celerity-cache)
 
 ### `celerity/sqlDatabase`
 
 When a VPC resource links to a `celerity/sqlDatabase` resource, the VPC will be used to place the SQL database instance or cluster in the target environment.
-
-✅ **Available in v0**
 
 [Read more about Celerity SQL databases](/docs/framework/applications/resources/celerity-sql-database)
 
@@ -269,8 +242,6 @@ Placing a handler in a VPC does not, by itself, take away its ability to call ou
 
 Whether an outbound path exists is a property of the [preset](#preset), and needs no configuration either way. `standard` and `light` provide one; `isolated` deliberately provides none. `public` and `light-public` provide one without any gateway to pay for, at the cost of what they can reach: the details depend on the target environment and on how the handler is deployed. For AWS, see [outbound internet access from serverless handlers](#outbound-internet-access-from-serverless-handlers).
 
-✅ **Available in v0**
-
 ### Restricting outbound access
 
 Outbound access is on by default wherever the VPC provides it, and the `celerity.handler.vpc.egress` annotation narrows it. It accepts `internet`, `none`, or a comma-separated list of CIDR ranges. It can also be set on the containing `celerity/api`, `celerity/consumer` or `celerity/schedule` as `celerity.<component>.vpc.egress`, applying to every handler that inherits the component's placement.
@@ -294,8 +265,6 @@ resource ordersApi: celerity/api {
 
 Setting this annotation to `internet` or a CIDR list in a VPC that provides no outbound path is reported as an error before anything is deployed, rather than surfacing as a handler that times out at runtime. Leaving it unset is never an error: it resolves to whatever the VPC supports.
 
-✅ **Available in v0**
-
 A handler that is not linked to a VPC is not VPC-attached and retains full outbound internet access.
 
 ## Subnet placement in serverless environments
@@ -303,9 +272,7 @@ A handler that is not linked to a VPC is not VPC-attached and retains full outbo
 The handler's `celerity.handler.vpc.subnetType` annotation selects which subnet a VPC-attached serverless function is placed in. It accepts `public` or `private` and **defaults to `private`**.
 
 <Callout title="This annotation is target-specific" type="info">
-`subnetType` is only considered by serverless targets that place functions in specific subnets of a customer-managed VPC, which today means **AWS Lambda** alone. It has no effect on other serverless targets: Google Cloud (Cloud Functions / Cloud Run) attaches functions to a VPC through a Serverless VPC Access connector and egress settings, and Azure Functions use VNet integration. Neither offers a public/private subnet choice for the function, so setting the annotation for those targets does nothing rather than something different.
-
-The rest of this section describes AWS behaviour.
+`subnetType` is only considered on **AWS Lambda**, which places functions in specific subnets of the VPC. It has no effect on other targets.
 </Callout>
 
 A VPC-attached Lambda never receives a public IPv4 address, which makes subnet choice behave differently than it does for a typical instance:
@@ -403,8 +370,6 @@ VPCs are not provisioned in the local development environment.
 
 ### AWS
 
-✅ **Available in v0**
-
 Celerity VPCs are provisioned in AWS using the EC2 VPCs and associated networking resources. The Celerity VPC presets map to configurations of subnets, routing and access controls required for resources such as applications, databases and caches to be placed in the VPC.
 
 A `managed` VPC is tagged with its Celerity `name`. A [`referenced`](#mode) VPC is resolved by looking up that same name tag in the target AWS account, so a VPC shared across applications is matched without any cross-blueprint reference. Because AWS VPCs are regional, the referenced VPC must be in the same region as the resources being placed into it.
@@ -415,18 +380,16 @@ Whether a VPC-attached serverless handler has an outbound path follows from the 
 
 | Preset | Outbound internet |
 | --- | --- |
-| `standard`, `light` | ✅ IPv4 and IPv6 |
-| `public`, `light-public` | ✅ IPv6 only, with no gateway charges |
-| `isolated` | ❌ the preset deliberately provides no outbound path |
-
-✅ **Available in v0**
+| `standard`, `light` | Yes, IPv4 and IPv6 |
+| `public`, `light-public` | Yes, IPv6 only, with no gateway charges |
+| `isolated` | No, the preset deliberately provides no outbound path |
 
 <Callout title="IPv6-only egress is not a general substitute for a NAT gateway" type="warn">
 The `public` and `light-public` presets are the cost-optimised choice: a serverless handler placed in them reaches the internet over IPv6 through the internet gateway, and no NAT gateway is provisioned or billed.
 
 The limit is that this only reaches destinations that publish an IPv6 address. A third-party API that is IPv4-only is unreachable from these presets, and there is no way to reach it without a NAT gateway. Choose them when you know what your handlers call out to; choose `standard` or `light` when you do not, or when you depend on a service that has not published IPv6 addresses.
 
-If a handler needs the internet and nothing inside the VPC, the cheapest answer remains to leave it out of the VPC entirely: a handler that is not VPC-attached has full outbound access over both protocols and costs nothing in gateways.
+If a handler needs the internet and nothing inside the VPC, the cheapest answer remains to leave it out of the VPC entirely: a handler that is not VPC-attached has full outbound access over both protocols and does not cost anything in gateways.
 </Callout>
 
 Handlers in a private subnet reach the internet over IPv6 through an egress-only path, so IPv6 traffic can leave the VPC but nothing on the internet can open a connection to a handler.
@@ -438,8 +401,6 @@ Configuration specific to a target environment can be defined for `celerity/vpc`
 This section lists the configuration options that can be set in the `deployTarget.config` object in the app deploy configuration file.
 
 ### AWS Configuration Options
-
-✅ **Available in v0**
 
 #### aws.vpc.cidrBlock
 

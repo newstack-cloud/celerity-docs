@@ -542,6 +542,10 @@ This google cloud function will have permissions to update the specific infrastr
 
 Celerity VPCs are provisioned in Google Cloud using the VPC resource type in `custom` mode along with associated networking resources. The Celerity VPC presets map to configurations of subnets, routing and access controls required for resources such as applications, databases and caches to be placed in the VPC. A [`referenced`](/docs/framework/applications/resources/celerity-vpc#mode) VPC is resolved by its Celerity `name` (via network labelling); Google Cloud VPCs are global, so no region needs to match.
 
+On GKE, a VPC linked to a `celerity/api`, `celerity/consumer` or `celerity/schedule` would place the application component itself. On Cloud Run, the component is not placed in a custom VPC; linking a VPC switches its ingress to `Internal` instead (see [`celerity/api`](#celerityapi)). The VPC's `id` output would take a form such as `projects/my-project/global/networks/my-vpc`.
+
+The `celerity.handler.vpc.subnetType` annotation, and the component-level `celerity.<component>.vpc.subnetType` that cascades to handlers on `gcloud-serverless`, would have no effect: Cloud Functions attach to a VPC through a Serverless VPC Access connector and egress settings, which does not offer a choice of public or private subnet.
+
 ## Compute Configuration
 
 These options would be set in the `deployTarget.config` object in the [app deploy configuration](/docs/cli/app-deploy-configuration) file for the `gcloud` target. They apply to every compute resource type: `celerity/api`, `celerity/consumer`, `celerity/schedule` and `celerity/workflow`.

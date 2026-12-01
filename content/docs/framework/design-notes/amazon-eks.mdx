@@ -139,6 +139,10 @@ For a Fargate-backed cluster, in production app environments, the pod for the ap
 
 A sidecar [ADOT collector](https://aws-otel.github.io/docs/getting-started/collector) container is deployed in the pod with the application to collect traces and metrics for the application, this will take up a small portion of the memory and CPU allocated to the schedule application. Traces are only collected when tracing is enabled for the application.
 
+## `celerity/vpc`
+
+On Amazon EKS, a VPC linked to a `celerity/api`, `celerity/consumer` or `celerity/schedule` would place the application component itself, as it does on Amazon ECS, rather than its handlers.
+
 ## Compute Configuration
 
 These options would be set in the `deployTarget.config` object in the [app deploy configuration](/docs/cli/app-deploy-configuration) file for the `aws` target, with [`aws.compute.containerService`](/docs/framework/applications/compute-configuration#awscomputecontainerservice) set to `eks`. They apply to every compute resource type: `celerity/api`, `celerity/consumer`, `celerity/schedule` and `celerity/workflow`. The options shared with Amazon ECS, such as `aws.compute.launchType` and `aws.compute.instanceType`, are documented on the [compute configuration](/docs/framework/applications/compute-configuration) page.
