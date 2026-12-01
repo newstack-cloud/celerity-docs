@@ -6,16 +6,9 @@ description: Celerity resource type for shared handler configuration
 **`celerity/handlerConfig`**
 
 **Spec Version:** `v2026-02-27-draft`  
-**Ecosystem Compatibility:** v0 (Current) / Vision
+**Ecosystem Compatibility:** [v0 (Current) / Vision](/docs/framework/versions)
 
 **blueprint transform:** `celerity-2026-02-27-draft`
-
-<Callout title="Ecosystem Compatibility" type="info">
-- **v0 (Current)**: Shared configuration for handlers that can be deployed as AWS Lambda functions.
-- **Vision**: Shared configuration for handlers that can be deployed to AWS, Google Cloud or Azure as FaaS functions or handlers loaded into the Celerity runtime for containerised environments.
-
-Read more about Celerity versions [here](/docs/framework/versions).
-</Callout>
 
 The `celerity/handlerConfig` resource type is used to define shared configuration for a set of handlers.
 
@@ -25,9 +18,23 @@ This is useful for sharing configurations between multiple handlers in a bluepri
 The [`metadata.sharedHandlerConfig`](/docs/framework/applications/resources/celerity-handler#sharing-handler-configuration) approach may be preferred when you want all handlers in the blueprint to share the same default configuration.
 </Callout>
 
+## Availability
+
+This page is the full specification for `celerity/handlerConfig`. The table shows where it works today on each target environment.
+
+| | [Local development](/docs/framework/applications/resources/celerity-handler#local-development) | [AWS Lambda](/docs/framework/applications/resources/celerity-handler#aws-serverless) | [Amazon ECS](/docs/framework/applications/resources/celerity-handler#aws) | [Amazon EKS](/docs/framework/design-notes/amazon-eks#celerityhandler) | [Cloud Run / GKE](/docs/framework/design-notes/google-cloud#celerityhandler) | [Cloud Functions](/docs/framework/design-notes/google-cloud#cloud-functions-1) | [Container Apps / AKS](/docs/framework/design-notes/azure#celerityhandler) | [Azure Functions](/docs/framework/design-notes/azure#azure-functions-1) |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| [Shared handler configuration](#specification) | ✅ | ✅ | ✅ | 🧭 | 🧭 | 🧭 | 🧭 | 🧭 |
+
+✅ Available · 🧭 [Vision](/docs/framework/versions#the-vision---where-celerity-could-go), not yet committed
+
+Columns marked 🧭 link to [target design notes](/docs/framework/design-notes#target-environments), which describe how handlers are likely to work on targets that are not available yet.
+
+Each field applies to the handlers that inherit it exactly as the same field on [`celerity/handler`](/docs/framework/applications/resources/celerity-handler#specification) does, including any limitation that field's description notes for a specific target. A field set on the handler itself takes precedence, and a handler inherits from at most one `celerity/handlerConfig`.
+
 ## Annotations
 
-There are no annotations required for linking other resources to a `celerity/handlerConfig` resource or modifying the behaviour of an API resource.
+There are no annotations required for linking other resources to a `celerity/handlerConfig` resource or modifying the behaviour of a handler config resource.
 `linkSelector.byLabel` can be used to target configuration resources for specific handlers based on their labels.
 
 ## Specification
@@ -63,7 +70,7 @@ string
 
 ### memory
 
-The amount of memory available to the handlers at runtime. The default value is 128MB.
+The amount of memory available to the handlers at runtime.
 This value is used to configure the amount of memory available to the handler in a FaaS[^1] target environment. In containerised or custom server environments, the highest value across all handlers will be used as a guide to configure the memory available to the runtime.
 
 The minimum and maximum values available depend on the target environment.
@@ -74,7 +81,7 @@ The minimum and maximum values available depend on the target environment.
 
 **default value**
 
-`128`
+None; handlers that set no `memory` fall back to the [`celerity/handler` default](/docs/framework/applications/resources/celerity-handler#memory) of `512`.
 
 **examples**
 
@@ -83,7 +90,6 @@ The minimum and maximum values available depend on the target environment.
 ### timeout
 
 The maximum amount of time in seconds that handlers can run for before being terminated.
-This defaults to 30 seconds.
 
 The minimum and maximum values available depend on the target environment.
 
@@ -93,13 +99,12 @@ The minimum and maximum values available depend on the target environment.
 
 **default value**
 
-`30`
+None; handlers that set no `timeout` fall back to the [`celerity/handler` default](/docs/framework/applications/resources/celerity-handler#timeout) of `30`.
 
 ### tracingEnabled
 
 Whether or not to enable tracing for handlers.
 The tracing behaviour will vary depending on the target environment.
-Tracing is not enabled by default.
 
 **type**
 
@@ -107,7 +112,7 @@ Tracing is not enabled by default.
 
 **default value**
 
-`false`
+None; handlers that set no `tracingEnabled` fall back to the [`celerity/handler` default](/docs/framework/applications/resources/celerity-handler#tracingenabled) of `false`.
 
 ### environmentVariables
 
@@ -478,4 +483,4 @@ resources:
 ```
 
 
-[^1]: Function-as-a-Service such as AWS Lambda, Google Cloud Functions, and Azure Functions.
+[^1]: Function-as-a-Service, such as AWS Lambda.
