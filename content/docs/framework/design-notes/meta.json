@@ -6,8 +6,14 @@
     "amazon-eks",
     "google-cloud",
     "azure",
+    "self-hosted",
     "---Resource Types---",
     "celerity-workflow",
-    "celerity-channel"
+    "celerity-channel",
+    "celerity-website",
+    "---Platform Projects---",
+    "platform-projects",
+    "celerity-gateway",
+    "celerity-cluster"
   ]
 }

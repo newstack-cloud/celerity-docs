@@ -9,15 +9,16 @@ Design notes describe how something is likely to work, not how it does work. Not
 
 ## Target Environments
 
-Early research went into how each resource type is likely to work on target environments that are not available yet. These notes are grouped by cloud provider.
+Early research went into how each resource type is likely to work on target environments that are not available yet. These notes are grouped by provider.
 
 | Page | Target environments | Deploy targets |
 |---|---|---|
 | [Amazon EKS](/docs/framework/design-notes/amazon-eks) | Amazon EKS | `aws` |
 | [Google Cloud](/docs/framework/design-notes/google-cloud) | Cloud Run, GKE and Cloud Functions | `gcloud`, `gcloud-serverless` |
 | [Azure](/docs/framework/design-notes/azure) | Container Apps, AKS and Azure Functions | `azure`, `azure-serverless` |
+| [Self-hosted](/docs/framework/design-notes/self-hosted) | Docker Compose and Kubernetes on your own infrastructure | `self-hosted` |
 
-Each page has a section per resource type, followed by the deploy configuration options for that target.
+Each cloud provider page has a section per resource type, followed by the deploy configuration options for that target. Amazon EKS, Google Cloud and Azure are part of the vision. Self-hosted deployment is a [future idea](/docs/framework/versions#future-ideas), and its page describes the stack as a whole rather than resource by resource.
 
 ## Resource Types
 
@@ -27,3 +28,13 @@ These resource types are not available on any target environment. Each page is w
 |---|---|---|
 | [`celerity/workflow`](/docs/framework/design-notes/celerity-workflow) | 🧭 Vision | Orchestrates handlers as a series of steps, run by the Celerity workflow runtime on every target environment |
 | [`celerity/channel`](/docs/framework/design-notes/celerity-channel) | 🔮 Future vision | An opt-in real-time channel layer on top of WebSocket APIs, with pub/sub messaging, presence and per-channel auth |
+| [`celerity/website`](/docs/framework/design-notes/celerity-website) | 🧭 Vision | Deploys the frontend of a system, as a static site or single-page app from object storage and a CDN, or a server-rendered app from a container |
+
+## Platform Projects
+
+[Platform projects](/docs/framework/design-notes/platform-projects) are part of the vision: a kind of Celerity project that holds infrastructure shared by several applications, such as a network, a gateway or a cluster. That page covers how applications attach to shared infrastructure through `managed`, `referenced` and `external` modes, and who owns and grants access to it. It introduces two resource types designed for platform projects:
+
+| Page | Status | Summary |
+|---|---|---|
+| [`celerity/gateway`](/docs/framework/design-notes/celerity-gateway) | 🧭 Vision | A shared ingress entry point that several applications attach their routes to |
+| [`celerity/cluster`](/docs/framework/design-notes/celerity-cluster) | 🧭 Vision | A compute pool that several applications' containerised components can run on |

@@ -35,3 +35,6 @@ next-env.d.ts
 local-*.md
 
 .yarn
+
+# local-only internal notes
+/docs/internal/
