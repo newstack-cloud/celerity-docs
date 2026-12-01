@@ -5,17 +5,10 @@ description: Celerity resource type for SQL databases
 
 **`celerity/sqlDatabase`**
 
-**Spec Version:** `v2026-02-27-draft`
-**Ecosystem Compatibility:** v0 (Current) / Vision
+**Spec Version:** `v2026-02-27-draft`  
+**Ecosystem Compatibility:** [v0 (Current) / Vision](/docs/framework/versions)
 
 **blueprint transform:** `celerity-2026-02-27-draft`
-
-<Callout title="Ecosystem Compatibility" type="info">
-- **v0 (Current)**: AWS only, supporting Amazon RDS and Aurora Serverless v2 for PostgreSQL with built-in schema management.
-- **Vision**: Multi-cloud, supporting Amazon RDS/Aurora, Google Cloud SQL and Azure SQL Database for PostgreSQL and MySQL.
-
-Read more about Celerity versions [here](/docs/framework/versions).
-</Callout>
 
 The `celerity/sqlDatabase` resource type defines a SQL database for a Celerity application. Celerity manages both the database infrastructure (provisioning, networking, access control) and the database schema (migrations, validation, exports) as a unified concern.
 
@@ -26,22 +19,34 @@ For Celerity applications, using a SQL database provides:
 - **Rich querying**: SQL provides a powerful, standardised query language for complex joins, aggregations and analytical queries.
 - **Schema management**: Celerity provides [built-in schema management](/docs/framework/applications/sql-database-schema-management) that tracks your database schema as code, handles migrations and provides a single source of truth for both development and data teams.
 
+## Availability
+
+This page is the full specification for `celerity/sqlDatabase`. The table shows which parts of it work today on each target environment.
+
+| | [Local development](#local-development) | [AWS](#aws) | [Google Cloud](/docs/framework/design-notes/google-cloud#celeritysqldatabase) | [Azure](/docs/framework/design-notes/azure#celeritysqldatabase) |
+|---|:-:|:-:|:-:|:-:|
+| [PostgreSQL databases](#engine-required) | ✅ | ✅ | 🧭 | 🧭 |
+| [MySQL databases](#engine-required) | 🧭 | 🧭 | 🧭 | 🧭 |
+| [Schema management](#schema-management) | ✅ | ✅ | 🧭 | 🧭 |
+| [Handler access](#celerityhandler) | ✅ | ✅ | 🧭 | 🧭 |
+| [Read replicas](#readreplicas) | — | ✅ | 🧭 | 🧭 |
+| [IAM authentication](#authmode) | — | ✅ | 🧭 | 🧭 |
+| [VPC placement](#celerityvpc) | — | ✅ | 🧭 | 🧭 |
+
+✅ Available · 🧭 [Vision](/docs/framework/versions#the-vision---where-celerity-could-go), not yet committed · — Doesn't apply to this target
+
+The AWS column covers both AWS deploy targets: SQL databases are deployed the same way for applications on Amazon ECS (`aws`) and AWS Lambda (`aws-serverless`), except that on AWS Lambda a standalone RDS instance is fronted by RDS Proxy for connection pooling. Columns marked 🧭 link to [target design notes](/docs/framework/design-notes#target-environments), which describe how `celerity/sqlDatabase` is likely to work on targets that are not available yet.
+
+Local development serves every database from one shared PostgreSQL container, with `password` authentication and no VPC, whatever `readReplicas` and `authMode` are set to; reads and writes both go to that container. Fields that are not in the table, such as `name` and `migrationsPath`, work wherever SQL databases are available.
+
 ## Specification
 
 The specification is the structure of the resource definition that comes under the `spec` field of the resource in a blueprint.
 The rest of this section lists fields that are available to configure the `celerity/sqlDatabase` resource followed by examples of different configurations for the resource and how the database behaves in target environments along with additional documentation.
 
-<Callout title="Feature Availability" type="info">
-- ✅ **Available in v0** - Features currently supported
-- 🔄 **Planned for v0** - Features coming in future v0 evolution
-- 🧭 **Vision** - Part of the vision for Celerity, not yet committed
-</Callout>
-
 ### engine (required)
 
 The SQL engine to use for the database. This determines the SQL dialect for schema management, DDL generation and migration SQL validation.
-
-✅ **Available in v0** (PostgreSQL only)
 
 **type**
 
@@ -51,16 +56,11 @@ string
 
 `postgres` | `mysql`
 
-| Value | Status |
-|---|---|
-| `postgres` | ✅ Available in v0 |
-| `mysql` | 🧭 Vision |
+`mysql` is part of the [vision](/docs/framework/versions#the-vision---where-celerity-could-go) and is not available on any target environment yet.
 
 ### name
 
 A unique name for the database. If a name is not provided, a unique name will be generated based on the blueprint that the database is defined in.
-
-✅ **Available in v0**
 
 **type**
 
@@ -71,8 +71,6 @@ string
 The path to a YAML schema definition file, relative to the blueprint file. When provided, Celerity manages the database schema through its [built-in schema management](/docs/framework/applications/sql-database-schema-management) system.
 
 The schema file defines the desired state of the database (tables, columns, indexes, constraints, extensions) in a declarative YAML format. When the schema changes, `celerity schema diff` computes the difference between the current and desired state (powered by the embedded open-source [Atlas](https://atlasgo.io) engine) and generates a versioned SQL migration file capturing the transition.
-
-✅ **Available in v0**
 
 **type**
 
@@ -90,8 +88,6 @@ Files follow the naming convention `<timestamp>_<description>.sql` and are execu
 
 See [Migration Directory](/docs/framework/applications/sql-database-schema-management#migration-directory) for details.
 
-✅ **Available in v0**
-
 **type**
 
 string
@@ -108,8 +104,6 @@ When enabled, the default SQL client automatically routes read operations to rep
 
 The number of replicas, their placement and instance sizing are configured per-provider in the [app deploy configuration](#app-deploy-configuration).
 
-✅ **Available in v0**
-
 **type**
 
 boolean
@@ -122,8 +116,6 @@ boolean
 
 The authentication method used to connect to the database at runtime. This determines how handlers obtain credentials when connecting to the database.
 
-✅ **Available in v0** (AWS) / 🧭 **Vision** (Google Cloud, Azure)
-
 **type**
 
 string
@@ -135,12 +127,9 @@ string
 | Value | Description |
 |---|---|
 | `password` | Static username/password credentials. Celerity auto-generates credentials during provisioning and stores them in the secret store or environment variables. |
-| `iam` | Platform IAM identity authentication. The handler's execution role, service account or managed identity is granted database access. The SDK generates short-lived tokens at runtime — no static passwords are stored. |
+| `iam` | Platform IAM identity authentication. The handler's execution role is granted database access. The SDK generates short-lived tokens at runtime — no static passwords are stored. |
 
-| Value | AWS | Google Cloud | Azure |
-|---|---|---|---|
-| `password` | Static credentials via Secrets Manager | Static credentials | Static credentials |
-| `iam` | [IAM Database Authentication](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.html) (STS tokens) | [IAM Database Authentication](https://cloud.google.com/sql/docs/postgres/iam-authentication) (OAuth2 tokens via Cloud SQL Connector) | [Entra ID Authentication](https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-azure-ad-authentication) (managed identity tokens) |
+On AWS, `password` uses generated credentials stored in Secrets Manager, and `iam` uses [IAM Database Authentication](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.html) with short-lived tokens; see [AWS](#aws).
 
 **default value**
 
@@ -163,8 +152,6 @@ For example, if the resource name is `ordersDb`, the output would be accessible 
 
 The ID of the created database in the target environment.
 
-✅ **Available in v0**
-
 **type**
 
 string
@@ -173,15 +160,9 @@ string
 
 `arn:aws:rds:us-east-1:123456789012:db:orders` (AWS)
 
-`projects/my-project/instances/orders` (Google Cloud)
-
-`my-server/orders` (Azure)
-
 ### host
 
 The primary hostname or endpoint for the database, used for write operations and read operations when read replicas are not enabled. In serverless environments, this may be a connection proxy endpoint.
-
-✅ **Available in v0**
 
 **type**
 
@@ -191,11 +172,9 @@ string
 
 The hostname or endpoint for read replica connections. Only present when `readReplicas` is enabled.
 
-On Aurora Serverless v2 this is the cluster reader endpoint, which load-balances connections across all reader instances in the cluster. On standalone Amazon RDS, this resolves to the read-replica instance endpoint; load-balancing a single reader endpoint across multiple standalone replicas is 🔄 **Planned for v0**.
+On Aurora Serverless v2 this is the cluster reader endpoint, which load-balances connections across all reader instances in the cluster. On standalone Amazon RDS, this resolves to the read-replica instance endpoint; there is no single endpoint that load-balances across several standalone replicas.
 
 When read replicas are not enabled, this output is not available — use `host` for all connections.
-
-✅ **Available in v0**
 
 **type**
 
@@ -204,8 +183,6 @@ string
 ### port
 
 The port number for the database connection.
-
-✅ **Available in v0**
 
 **type**
 
@@ -218,8 +195,6 @@ number
 ### databaseName
 
 The name of the database.
-
-✅ **Available in v0**
 
 **type**
 
@@ -235,9 +210,7 @@ The `celerity/sqlDatabase` resource type does not define custom data types in th
 
 When a handler links to an SQL database, the handler will be configured with permissions and environment variables (or secret store entries) that enable it to connect to the database. The Celerity SDK provides a [credentials provider and optional connection factory](#sdk-operations) to simplify database access.
 
-For AWS serverless deployments, an RDS Proxy is automatically provisioned to manage connection pooling for Lambda functions, preventing connection exhaustion across concurrent invocations.
-
-✅ **Available in v0**
+For AWS serverless deployments on a standalone RDS instance, an RDS Proxy is automatically provisioned to manage connection pooling for Lambda functions, preventing connection exhaustion across concurrent invocations. Aurora Serverless v2 uses the cluster's built-in connection management instead.
 
 [Read more about Celerity handlers](/docs/framework/applications/resources/celerity-handler)
 
@@ -245,18 +218,7 @@ For AWS serverless deployments, an RDS Proxy is automatically provisioned to man
 
 When a VPC links to an SQL database, the database will be placed within the VPC's private subnets. SQL databases require VPC placement for secure network access.
 
-✅ **Available in v0**
-
 [Read more about Celerity VPCs](/docs/framework/applications/resources/celerity-vpc)
-
-### `celerity/workflow`
-
-When a workflow links to an SQL database, the database is used as the execution store for the Celerity workflow runtime instead of Celerity provisioning a dedicated database for the workflow.
-The workflow runtime creates its own tables in the database and applies its schema migrations on startup. Only PostgreSQL databases can be used as a workflow execution store.
-
-🧭 **Vision**
-
-[Read more about Celerity workflows](/docs/framework/design-notes/celerity-workflow#execution-store)
 
 ## Links To
 
@@ -539,8 +501,6 @@ resources:
 
 ### SQL Database with IAM Authentication
 
-✅ **Available in v0**
-
 Blueprint Language
 
 ```blueprintlang
@@ -593,8 +553,6 @@ This section covers the target environments available today. For how `celerity/s
 
 ### Local Development
 
-✅ **Available in v0**
-
 When running `celerity dev run`, Celerity starts a local PostgreSQL container and manages the database lifecycle automatically:
 
 1. A PostgreSQL container is started (matching the `engine` in the spec)
@@ -609,8 +567,6 @@ Local development always uses `password` authentication regardless of the `authM
 
 ### AWS
 
-✅ **Available in v0**
-
 SQL databases are provisioned in AWS using [Amazon RDS](https://aws.amazon.com/rds/) for PostgreSQL by default. Alternatively, [Aurora Serverless v2](#aws-aurora-serverless-v2-configuration-options) can be enabled in the deploy config for auto-scaling compute capacity.
 
 **Connection Pooling (automatic for Lambda handlers)**
@@ -619,7 +575,7 @@ When a Lambda handler links to an SQL database, Celerity automatically manages c
 
 **Networking**
 
-SQL databases are placed within the VPC's private subnets when linked to a `celerity/vpc` resource. Security groups are configured to allow traffic from Lambda functions (or ECS/EKS tasks in container deployments) to the database port.
+SQL databases are placed within the VPC's private subnets when linked to a `celerity/vpc` resource. Security groups are configured to allow traffic from Lambda functions or ECS tasks to the database port.
 
 **Schema Management**
 
@@ -635,7 +591,7 @@ The [app deploy configuration](#app-deploy-configuration) can be used to configu
 
 **Read Replicas**
 
-When `readReplicas` is enabled, Celerity provisions Amazon RDS read replicas for horizontal read scaling. Same-region replicas default to 1 and can be configured via `aws.rds.<dbName>.readReplicas.count` in the deploy config. In v0 the `readHost` output resolves to the read-replica instance endpoint; a single load-balanced reader endpoint across all standalone RDS replicas is 🔄 **Planned for v0**. The reader endpoint is surfaced as the `readHost` output and through the SDK credentials provider.
+When `readReplicas` is enabled, Celerity provisions Amazon RDS read replicas for horizontal read scaling. Same-region replicas default to 1 and can be configured via `aws.rds.<dbName>.readReplicas.count` in the deploy config. The `readHost` output resolves to the read-replica instance endpoint; there is no single load-balanced reader endpoint across several standalone RDS replicas. The reader endpoint is surfaced as the `readHost` output and through the SDK credentials provider.
 
 For cross-region read scaling, `aws.rds.<dbName>.readReplicas.regions` provisions one replica per listed region in addition to the same-region replicas. Cross-region replicas use asynchronous replication and are useful for reducing read latency for globally distributed applications.
 
@@ -651,8 +607,6 @@ When `readReplicas` is enabled with Aurora, Celerity provisions Aurora reader in
 
 **IAM Authentication**
 
-✅ **Available in v0**
-
 When `authMode` is set to `"iam"`, Celerity enables [IAM Database Authentication](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.html) on the RDS instance or Aurora cluster. An IAM-mapped database user is created during the schema migration phase, and the handler's execution role (Lambda or ECS task role) is granted the `rds-db:connect` permission scoped to the database resource and user. The SDK generates short-lived authentication tokens via STS at runtime instead of using static passwords.
 
 Both RDS Proxy and Aurora Serverless v2 support IAM authentication — the connection pooling behaviour is unchanged.
@@ -664,8 +618,6 @@ Configuration specific to a target environment can be defined for `celerity/sqlD
 This section lists the configuration options that can be set in the `deployTarget.config` object in the app deploy configuration file.
 
 ### AWS Configuration Options
-
-✅ **Available in v0**
 
 #### aws.rds.\<dbName\>.instanceClass
 
@@ -966,8 +918,6 @@ The following example configures a production database with multi-AZ for primary
 
 ### AWS Aurora Serverless v2 Configuration Options
 
-✅ **Available in v0**
-
 When Aurora Serverless v2 is enabled, the database is provisioned as an [Amazon Aurora Serverless v2](https://aws.amazon.com/rds/aurora/serverless/) cluster instead of a standalone RDS instance. Aurora Serverless v2 auto-scales compute capacity based on demand, making it well suited for serverless application deployments with variable or unpredictable workloads.
 
 <Callout title="Incompatible RDS Options" type="warn">
@@ -1139,14 +1089,14 @@ The configuration object shape depends on the `authMode`:
 - **`url`** — Full connection URL for the primary endpoint
 - **`readUrl`** — Full connection URL for the read endpoint (only present when `readReplicas` is enabled)
 
-**`iam` mode** ✅ Available in v0:
+**`iam` mode**:
 - **`host`** — Primary endpoint for write operations (and reads when replicas are not enabled)
 - **`readHost`** — Read replica endpoint (only present when `readReplicas` is enabled)
 - **`port`** — Database port
 - **`database`** — Database name
-- **`user`** — IAM identity string (e.g. IAM role ARN on AWS, service account email on GCP, managed identity client ID on Azure)
+- **`user`** — The database user mapped to the handler's IAM identity
 - **`authMode`** — `"iam"`
-- **`ssl`** — Always `true` (IAM auth requires TLS on all providers)
+- **`ssl`** — Always `true` (IAM authentication requires TLS)
 - **`getToken()`** — Returns a fresh short-lived authentication token. The SDK handles caching and refresh internally, fetching a new token when the current one is within ~1 minute of expiry.
 - **`getUrl()`** — Returns a connection URL with the current token embedded. Use this instead of a static `url` field to avoid stale-token bugs.
 - **`getReadUrl()`** — Returns a read endpoint connection URL with the current token (only present when `readReplicas` is enabled)

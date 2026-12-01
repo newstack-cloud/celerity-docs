@@ -427,9 +427,9 @@ Where composite keys are not supported, a data store's sort key would be combine
 
 ## `celerity/sqlDatabase`
 
-SQL databases will be provisioned using [Azure Database](https://azure.microsoft.com/en-us/products/azure-sql/) for PostgreSQL and MySQL.
+SQL databases will be provisioned using [Azure Database](https://azure.microsoft.com/en-us/products/azure-sql/) for PostgreSQL and MySQL. The database's `id` output will take a form such as `my-server/orders`.
 
-When `authMode` is set to `"iam"`, Celerity enables [Entra ID Authentication](https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-azure-ad-authentication) on the Azure Database server. The handler's managed identity is granted database access, and the SDK fetches access tokens from Entra ID at runtime.
+When `authMode` is set to `"password"`, static credentials are generated and used. When `authMode` is set to `"iam"`, Celerity enables [Entra ID Authentication](https://learn.microsoft.com/en-us/azure/postgresql/flexible-server/concepts-azure-ad-authentication) on the Azure Database server. The handler's managed identity is granted database access, and the SDK fetches access tokens from Entra ID at runtime; the credentials provider's `user` field holds the managed identity's client ID.
 
 ## `celerity/cache`
 

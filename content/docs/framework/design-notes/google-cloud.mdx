@@ -280,9 +280,9 @@ Local development for the `gcloud` and `gcloud-serverless` deploy targets would 
 
 ## `celerity/sqlDatabase`
 
-SQL databases will be provisioned using [Google Cloud SQL](https://cloud.google.com/sql) for PostgreSQL and MySQL.
+SQL databases will be provisioned using [Google Cloud SQL](https://cloud.google.com/sql) for PostgreSQL and MySQL. The database's `id` output will take a form such as `projects/my-project/instances/orders`.
 
-When `authMode` is set to `"iam"`, Celerity enables [IAM Database Authentication](https://cloud.google.com/sql/docs/postgres/iam-authentication) on the Cloud SQL instance. The handler's service account is registered as a Cloud SQL IAM user and granted `roles/cloudsql.client` and `roles/cloudsql.instanceUser`. The SDK uses the Cloud SQL Connector to generate OAuth2 access tokens at runtime.
+When `authMode` is set to `"password"`, static credentials are generated and used. When `authMode` is set to `"iam"`, Celerity enables [IAM Database Authentication](https://cloud.google.com/sql/docs/postgres/iam-authentication) on the Cloud SQL instance. The handler's service account is registered as a Cloud SQL IAM user and granted `roles/cloudsql.client` and `roles/cloudsql.instanceUser`. The SDK uses the Cloud SQL Connector to generate OAuth2 access tokens at runtime, and the credentials provider's `user` field holds the service account email.
 
 ## `celerity/cache`
 
