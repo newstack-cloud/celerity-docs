@@ -272,7 +272,11 @@ When tracing is enabled, the built-in Google Cloud metrics and tracing offerings
 
 ## `celerity/datastore`
 
-In Google Cloud, `celerity/datastore` is envisioned to be implemented with [Google Cloud Firestore](https://cloud.google.com/firestore). Detailed notes have not been written yet.
+In Google Cloud, `celerity/datastore` is envisioned to be implemented with [Google Cloud Firestore](https://cloud.google.com/firestore). Detailed notes have not been written yet beyond the following.
+
+Where composite keys are not supported, a data store's sort key would be combined with its partition key to create additional composite indexes. The data store's `id` output would be a collection path such as `projects/my-project/databases/(default)/documents/users`.
+
+Local development for the `gcloud` and `gcloud-serverless` deploy targets would use the [Firebase Emulator](https://firebase.google.com/docs/emulator-suite) in place of DynamoDB Local.
 
 ## `celerity/sqlDatabase`
 

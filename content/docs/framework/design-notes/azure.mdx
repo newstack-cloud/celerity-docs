@@ -421,7 +421,9 @@ The default value is `10` for production app environments and `5` for developmen
 
 ## `celerity/datastore`
 
-In Azure, `celerity/datastore` is envisioned to be implemented with [Azure Cosmos DB](https://learn.microsoft.com/en-us/azure/cosmos-db/). Detailed notes have not been written yet.
+In Azure, `celerity/datastore` is envisioned to be implemented with [Azure Cosmos DB](https://learn.microsoft.com/en-us/azure/cosmos-db/). Detailed notes have not been written yet beyond the following.
+
+Where composite keys are not supported, a data store's sort key would be combined with its partition key to create additional composite indexes. The data store's `id` output would take a form such as `my-account/my-database/users`. Time to live may be expressed as a number of seconds from the current time rather than a unix timestamp, as in the Cosmos DB `ttl` model. A local emulator for the `azure` and `azure-serverless` deploy targets has not been chosen yet.
 
 ## `celerity/sqlDatabase`
 
