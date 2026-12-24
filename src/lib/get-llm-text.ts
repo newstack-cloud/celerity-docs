@@ -22,6 +22,8 @@ export async function getLLMText(page: InferPageType<typeof source>) {
     return `# ${page.data.title}
 URL: ${page.url}
 
+> Celerity has been paused indefinitely since December 2026. It is unsupported and receives no security fixes.
+
 ${processed.value}`;
 }
 

@@ -1,6 +1,6 @@
 # Celerity Docs
 
-The website that provides documentation along with a blog for the Celerity project.
+The website that provides documentation for the Celerity project.
 This contains general documentation for the high-level concepts and components of Celerity along with versioned documentation for the runtimes, packages and applications that make up Celerity.
 
 This is a Next.js application generated with

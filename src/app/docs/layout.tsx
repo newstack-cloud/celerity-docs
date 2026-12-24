@@ -1,6 +1,7 @@
 import { DocsLayout, DocsLayoutProps } from 'fumadocs-ui/layouts/docs';
 import { baseOptions } from '@/lib/layout.shared';
 import { source } from '@/lib/source';
+import PausedBanner from '@/components/paused-banner';
 
 const docsOptions: DocsLayoutProps = {
   ...baseOptions(),
@@ -8,8 +9,9 @@ const docsOptions: DocsLayoutProps = {
 }
 export default function Layout({ children }: LayoutProps<'/docs'>) {
   return (
-    <DocsLayout {...docsOptions}>
-      {children}
-    </DocsLayout>
+    <>
+      <PausedBanner />
+      <DocsLayout {...docsOptions}>{children}</DocsLayout>
+    </>
   );
 }
