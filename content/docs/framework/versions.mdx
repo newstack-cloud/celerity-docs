@@ -3,28 +3,30 @@ title: Celerity Versions
 description: Overview of Celerity versions and feature evolution
 ---
 
+<Callout title="Celerity is paused" type="warning">
+Work on Celerity stopped in December 2026, before v0 launched. This page is kept as a record of what was planned. See the [project status](/).
+</Callout>
+
 Celerity is an ecosystem of multiple software components that work together to provide a unified backend development experience. The capabilities available depend on which components are implemented and to what degree.
 
 This section provides an overview of the versioning strategy for Celerity spanning multiple software components and resource type specifications. The term "Ecosystem" is used to refer to the entire Celerity project.
 
 ## Version Strategy
 
-### v0 (Current) - Evolving Capabilities
-**Initial Release**: March 30th, 2027
-**Evolution Period**: From March 2027, until v1
+### v0 - Evolving Capabilities
 
-v0 represents the initial release of Celerity with limited but functional capabilities that will continuously evolve. v0 is what Celerity commits to: the features marked ✅ **Available in v0** and 🔄 **Planned for v0** throughout the documentation.
+v0 was to be the initial release of Celerity, with limited but functional capabilities that would evolve over time. It covered the features marked ✅ **Available in v0** and 🔄 **Planned for v0** throughout the documentation.
 
-The current v0 release supports deploying Celerity applications to AWS serverless environments with application handlers running in AWS Lambda, along with containerised deployments to Amazon ECS running the Celerity runtime:
+v0 was planned to support deploying Celerity applications to AWS serverless environments with application handlers running in AWS Lambda, along with containerised deployments to Amazon ECS running the Celerity runtime:
 
-#### Current v0 Components (March 2027)
+#### Planned v0 Components
 - **Celerity CLI**: Full set of commands for starting projects along with the development and deployment lifecycle.
 - **Celerity Core Runtimes & SDKs**: Node.js, Python and Go SDKs only, supporting HTTP APIs, WebSocket APIs, consumers, schedules, SQL databases, NoSQL datastores and caches. Node.js and Python projects are backed by dedicated runtimes and Go projects run on an [OS-only](/docs/framework/runtime/lifecycle#os-only-runtimes) runtime. 
 - **Client SDK for WebSocket APIs**: A single TypeScript package for browsers and Node.js to interact with WebSocket APIs adhering to the [WebSocket Runtime Protocol](/docs/framework/runtime/websocket-runtime-protocol), that are also compatible with AWS API Gateway v2 WebSocket APIs.
 - [**Bluelink Deploy Engine**](https://bluelink.dev/docs/bluelink/overview): The engine that powers deployments of Celerity applications, initially supporting only a subset of AWS services that enable serverless deployments along with containerised deployments to Amazon ECS.
 - [**Bluelink Blueprint Language Server**](https://bluelink.dev/docs/bluelink/overview): Diagnostics, validation and auto-complete support for blueprints used to define Celerity applications.
 
-#### Current v0 Resource Types (March 2027)
+#### Planned v0 Resource Types
 - `celerity/api` - AWS API Gateway and Amazon ECS deployments along with the Celerity runtime locally - HTTP and WebSocket APIs, full CORS support and authentication.
 - `celerity/handler` - AWS Lambda functions and handlers hosted in the Celerity runtime for Amazon ECS deployments.
 - `celerity/consumer` - AWS SQS Lambda triggers, along with the Celerity runtime polling event sources for Amazon ECS deployments.
@@ -50,11 +52,7 @@ v1 is the point at which Celerity's resource specifications become stable: they 
 
 The vision describes what Celerity could become: a single framework covering almost all backend needs, deployable to every major cloud provider. It is a direction, not a roadmap of committed features, and it is not tied to a version number or a release date.
 
-What gets built from the vision, and in what order, depends on how v0 is received and on feedback from people using it. Some of what is described here may arrive as part of v0's evolution, some may change shape, and some may not be built at all. Features from this vision are marked 🧭 **Vision** throughout the documentation, and the [design notes](/docs/framework/design-notes) keep the early designs for envisioned target environments and resource types.
-
-<Callout title="Help shape the vision" type="info">
-If a part of the vision matters to you, or something you need is missing from it, let us know. Feedback from v0 users is what decides which parts of the vision get built.
-</Callout>
+None of the vision was committed to before work stopped. Features from this vision are marked 🧭 **Vision** throughout the documentation, and the [design notes](/docs/framework/design-notes) keep the early designs for envisioned target environments and resource types.
 
 #### Envisioned Components
 - **Celerity CLI**: Full set of commands for starting projects along with the development and deployment lifecycle.
@@ -177,7 +175,7 @@ The Celerity-wide documentation uses a simple versioning approach:
 - **Blueprint transform**: Matches the spec version
 
 ### 2) Ecosystem Compatibility
-- **v0**: Current capabilities (continuously evolving)
+- **v0**: Capabilities built or planned before work stopped
 - **v1**: Stable specifications, no release date (see [v1](#v1---stable-specifications))
 - **Purpose**: Indicates which ecosystem features are available
 - **When to update**: As ecosystem components are implemented
@@ -187,7 +185,7 @@ The Celerity-wide documentation uses a simple versioning approach:
 # `celerity/api`
 
 **Spec Version:** `v2026-02-27-draft`  
-**Ecosystem Compatibility:** v0 (Current) / Vision
+**Ecosystem Compatibility:** v0 / Vision
 
 **blueprint transform:** `celerity-2026-02-27-draft`
 ```
@@ -202,16 +200,10 @@ This approach allows us to:
 - **Share the vision** - Users can see both current capabilities and where Celerity could go
 - **Easy maintenance** - Update spec as features are added
 
-## Migration Path
-
-Users can start with v0 and gradually adopt new features as they become available. The documentation will be updated to reflect the current state while keeping the vision visible.
-
-### Version Indicators in Documentation
+## Version Indicators in Documentation
 
 Throughout the documentation, you'll see the following indicators:
-- ✅ **Available in v0** - Features currently supported
-- 🔄 **Planned for v0** - Features coming in future v0 evolution
-- 🧭 **Vision** - Part of the vision for Celerity, not yet committed; whether and when it is built depends on feedback from v0
-- 🔮 **Future vision** - An idea beyond the current vision, not yet committed
-
-As v0 evolves, features will gradually move from 🔄 to ✅ as they become available, and from 🧭 to 🔄 when a part of the vision is committed to as a v0 evolution.
+- ✅ **Available in v0** - Features ready, or expected to be ready, for the v0 launch
+- 🔄 **Planned for v0** - Features that were planned to follow the v0 launch
+- 🧭 **Vision** - Part of the vision for Celerity, never committed to
+- 🔮 **Future vision** - An idea beyond the vision, never committed to

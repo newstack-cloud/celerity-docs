@@ -10,7 +10,7 @@ export const metadata = createMetadata({
     template: '%s | Celerity',
     default: 'Celerity',
   },
-  description: 'The backend toolkit that gets you moving fast',
+  description: 'The documentation for Celerity, a backend framework that is paused indefinitely',
   metadataBase: baseUrl,
 });
 

@@ -27,12 +27,6 @@ export function baseOptions(): BaseLayoutProps {
         secondary: false,
         active: 'nested-url'
       },
-      {
-        text: 'Blog',
-        url: '/blog',
-        secondary: false,
-        active: 'nested-url'
-      }
     ],
   };
 }
